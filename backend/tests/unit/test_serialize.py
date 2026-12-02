@@ -80,8 +80,8 @@ def _node(d, node_id):
     return next(n for n in d["nodes"] if n["id"] == node_id)
 
 
-def test_schema_version_9():
-    assert to_dict(_doc())["schema_version"] == 9
+def test_schema_version_10():
+    assert to_dict(_doc())["schema_version"] == 10
 
 
 def test_history_not_collected_by_default():
@@ -300,7 +300,7 @@ def test_http_call_route_line_round_trip():
     from graphora.graph.load import loads
     from graphora.graph.serialize import SCHEMA_VERSION
 
-    assert SCHEMA_VERSION == 9
+    assert SCHEMA_VERSION == 10
     http = Edge("file:a.ts", "file:b.py", "GET /x", 2, 1, SNAP, "heuristic", "http_route", "http-bridge@0.1.0",
                 "sha256:0000000000000000", type="http_call", route_line=8)
     doc = GraphDocument(

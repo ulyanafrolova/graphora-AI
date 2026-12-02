@@ -16,7 +16,7 @@
   ],
   "properties": {
     "schema_version": {
-      "const": 9
+      "const": 10
     },
     "snapshot": {
       "$ref": "#/$defs/snapshot"
@@ -678,7 +678,9 @@
             "package_prefix",
             "msbuild_condition",
             "not_csharp",
-            "http_route"
+            "http_route",
+            "other_project",
+            "nearest_root"
           ]
         },
         "extractor": {
@@ -728,7 +730,8 @@
                   "no_types",
                   "ambiguous",
                   "msbuild_property",
-                  "not_csharp"
+                  "not_csharp",
+                  "other_project"
                 ]
               }
             }
@@ -756,7 +759,8 @@
                   "partial_type",
                   "package_prefix",
                   "msbuild_condition",
-                  "http_route"
+                  "http_route",
+                  "nearest_root"
                 ]
               }
             }
