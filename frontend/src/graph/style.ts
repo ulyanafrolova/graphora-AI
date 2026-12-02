@@ -259,6 +259,7 @@ STYLE.push(
   { selector: "edge[?fine].cycle", style: { opacity: 0.55 } },
   // hover or selection: the node, its neighbours and their links stand out, the rest fades
   { selector: "node.faded", style: { opacity: 0.15 } },
+  { selector: "node.hotspot.faded", style: { "underlay-opacity": 0.04 } }, // opacity leaves the glow as it is
   { selector: "node.cluster.faded", style: { opacity: 1 } },
   { selector: "edge.faded", style: { opacity: 0.03 } },
   {
