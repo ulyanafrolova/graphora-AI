@@ -188,8 +188,9 @@ project file. The rule changes what counts as a fact, so it needs a deliberate d
   inside a project, a nested project, a relative import that would leave its project, a project naming its
   source folder in its packaging settings, an import across projects with and without a declared local dependency
   (FR-007), and a folder without a project file holding its own package (FR-008).
-- **FR-014**: Existing fixtures' hand-written `expected.json` files MUST stay unchanged (only the resolver version
-  may differ).
+- **FR-014**: Existing fixtures' hand-written `expected.json` files MUST stay unchanged, except edges that FR-008
+  turns from unresolved into `heuristic` `nearest_root` (`mixed-fullstack`: `backend/app/api.py:10`
+  `from app import models`, a subproject package the file sits next to). Each such change is made by hand.
 
 ### Key Entities
 
@@ -209,8 +210,7 @@ project file. The rule changes what counts as a fact, so it needs a deliberate d
   target (for example pytest helpers placed on the path at run time).
 - **SC-002**: On the `py-nested-roots` fixture every hand-written edge matches, and no import links into a
   different project than the one its rule allows.
-- **SC-003**: All existing golden fixtures pass with their current `expected.json` (only the resolver version
-  changes).
+- **SC-003**: All existing golden fixtures pass; their `expected.json` change only where FR-014 allows.
 - **SC-004**: Analyzing the same snapshot twice gives a byte-identical graph.
 - **SC-005**: Analysis time of a 5,000-file Python repository stays within the existing performance limits.
 - **SC-006**: In the web UI, the `backend` component of Graphora shows links between its files instead of an
