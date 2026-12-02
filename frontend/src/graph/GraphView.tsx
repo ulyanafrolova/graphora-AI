@@ -48,6 +48,11 @@ export function GraphView({ route, graph, components, impact, cycles, hot, onCha
   const [counts, setCounts] = useState([0, 0]);
   const comps = components.components ?? [];
   const component = comps.find((c) => c.id === route.component) ?? null;
+  // the Component tab opens the open component, else the selected one or the one holding the selected file
+  const openable =
+    component ??
+    comps.find((c) => c.id === route.node || (route.node !== null && c.files.includes(route.node))) ??
+    null;
   const level: Level = route.level === "component" && component === null ? "system" : route.level;
 
   const elements = useMemo(
@@ -198,8 +203,18 @@ export function GraphView({ route, graph, components, impact, cycles, hot, onCha
               type="button"
               role="tab"
               aria-selected={level === value}
-              disabled={value === "component" && component === null}
-              onClick={() => onChange({ level: value })}
+              disabled={value === "component" && openable === null}
+              onClick={() =>
+                onChange(
+                  value === "component" && openable !== null
+                    ? {
+                        level: value,
+                        component: openable.id,
+                        node: route.node === openable.id ? null : route.node,
+                      }
+                    : { level: value },
+                )
+              }
             >
               {label}
             </button>

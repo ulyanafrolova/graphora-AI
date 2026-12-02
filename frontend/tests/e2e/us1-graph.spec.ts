@@ -76,3 +76,18 @@ test("a double click opens a component from the system and the file level", asyn
     await expect(page).toHaveURL(/level=component&component=component%3A2/);
   }
 });
+
+test("the Component tab opens the selected component or the component of the selected file", async ({
+  page,
+  request,
+}) => {
+  const snap = await snapshotOf(request, "py-cycles");
+  await page.goto(at("py-cycles", snap, "graph", "node=component%3A2"));
+  await graphReady(page);
+  await page.getByRole("tab", { name: "Component" }).click();
+  await expect(page).toHaveURL(/level=component&component=component%3A2/);
+  await page.goto(at("py-cycles", snap, "graph", "level=file&node=file%3Aloop%2Fa.py"));
+  await graphReady(page);
+  await page.getByRole("tab", { name: "Component" }).click();
+  await expect(page).toHaveURL(/level=component&component=component%3A1&node=file%3Aloop%2Fa.py/);
+});
