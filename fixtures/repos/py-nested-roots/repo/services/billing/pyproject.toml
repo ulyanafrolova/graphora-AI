@@ -1,0 +1,7 @@
+[project]
+name = "billing"
+version = "0.1.0"
+dependencies = ["shared @ file:../../libs/shared", "users"]
+
+[tool.uv.sources]
+users = { workspace = true }
