@@ -64,6 +64,7 @@ export interface Component {
   files: string[];
   file_count: number;
   has_cycle: boolean;
+  unresolved?: number;
 }
 
 export interface ComponentLink {

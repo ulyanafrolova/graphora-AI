@@ -1,4 +1,4 @@
-import { nodeName } from "./names";
+import { missingLinks, nodeName } from "./names";
 
 import type { Answer, Component, Files } from "@/api/types";
 
@@ -48,6 +48,8 @@ export function ComponentPanel({
         ? `Cycle with ${others.map((c) => c?.name).join(", ")} (${edges})`
         : `Cycle inside ${component.name} (${edges})`;
     });
+  const missing = missingLinks(component.unresolved);
+  if (missing !== null) issues.push(missing);
 
   return (
     <aside className="side-panel">

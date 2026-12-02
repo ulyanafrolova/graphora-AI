@@ -2,7 +2,7 @@ import { expect, test } from "vitest";
 
 import type { Answer, GraphDocument } from "@/api/types";
 import { isTest, toElements, type ElementsInput } from "@/graph/elements";
-import { componentLabels } from "@/graph/names";
+import { componentLabels, missingLinks } from "@/graph/names";
 
 type E = { source: string; target: string; confidence?: string; type_only?: boolean; type?: string };
 
@@ -265,4 +265,10 @@ test("file level: files sit in a cluster per component, sized by their importers
   expect(data("file:b/z.py").major).toBe(true);
   expect(els.find((e) => e.data.id === "file:a/x.py->file:b/z.py")?.data.cross).toBe(true);
   expect(els.find((e) => e.data.id === "file:a/x.py->file:a/y.py")?.data.cross).toBe(false);
+});
+
+test("a component with unresolved imports says its links may be missing", () => {
+  expect(missingLinks(0)).toBeNull();
+  expect(missingLinks(1)).toBe("1 import of these files is not resolved, so links between files may be missing.");
+  expect(missingLinks(142)).toBe("142 imports of these files are not resolved, so links between files may be missing.");
 });

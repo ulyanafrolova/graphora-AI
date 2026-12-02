@@ -4,6 +4,7 @@ import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { download, Minimap } from "./Minimap";
 import { createGraph, placeAndLayout, refit, WEBGL_FROM } from "./cy";
 import { toElements } from "./elements";
+import { missingLinks } from "./names";
 import { COLOR } from "./style";
 
 import type { Answer, GraphDocument } from "@/api/types";
@@ -241,6 +242,11 @@ export function GraphView({ route, graph, components, impact, cycles, hot, onCha
           data-edges={counts[1]}
           data-testid="graph"
         />
+        {level === "component" && missingLinks(component?.unresolved) !== null && (
+          <p className="graph-note" role="status">
+            {missingLinks(component?.unresolved)}
+          </p>
+        )}
         {/* over the canvas it would hide part of a small graph, which fits the view anyway */}
         {(counts[0] ?? 0) > MINIMAP_FROM && <Minimap cy={instance} ready={ready} />}
       </div>

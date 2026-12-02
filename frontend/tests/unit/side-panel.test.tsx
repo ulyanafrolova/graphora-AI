@@ -5,6 +5,7 @@ import { expect, test, vi } from "vitest";
 import type { Answer, Files, Item } from "@/api/types";
 import { ComponentPanel } from "@/graph/ComponentPanel";
 import { FilePanel } from "@/graph/FilePanel";
+import { missingLinks } from "@/graph/names";
 
 const item = (node: string, more: Partial<Item> = {}): Item => ({
   node,
@@ -23,6 +24,7 @@ const COMPONENTS = {
       files: ["file:auth/service.py", "file:auth/tokens.py"],
       file_count: 2,
       has_cycle: true,
+      unresolved: 142,
     },
     { id: "component:2", name: "users", files: ["file:users/models.py"], file_count: 1, has_cycle: false },
     { id: "component:3", name: "api", files: ["file:api/routes.py"], file_count: 1, has_cycle: false },
@@ -83,6 +85,7 @@ test("component panel", async () => {
   const keys = screen.getAllByTestId("key-file").map((li) => li.textContent);
   expect(keys).toEqual(["auth/service.pyin 7", "auth/tokens.pyin 2"]);
   expect(screen.getByText("Cycle with users (2 edges)")).toBeInTheDocument();
+  expect(screen.getByText(missingLinks(142) ?? "")).toBeInTheDocument();
   await userEvent.click(screen.getByRole("button", { name: "Expand component" }));
   await userEvent.click(screen.getByRole("button", { name: "Ask about auth" }));
   expect(expand).toHaveBeenCalledOnce();
