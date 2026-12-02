@@ -53,7 +53,9 @@ export function SidePanel({ route, components, impact, onChange }: SidePanelProp
       keyFiles={keyFiles.data}
       cycles={cycles.data}
       files={files.data}
-      onExpand={() => component && onChange({ level: "component", component: component.id, node: null })}
+      {...(route.level === "component" && route.component === component?.id
+        ? {}
+        : { onExpand: () => component && onChange({ level: "component", component: component.id, node: null }) })}
       onAsk={(question) => askAbout(route, question)}
       onSelect={(id) => onChange({ node: id })}
     />

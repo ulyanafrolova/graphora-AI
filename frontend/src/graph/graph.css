@@ -242,7 +242,10 @@ button.link {
   top: 12px;
   left: 12px;
   z-index: 2;
-  max-width: 60%;
+  max-width: calc(100% - 24px);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
   margin: 0;
   padding: 6px 10px;
   font-size: 12px;

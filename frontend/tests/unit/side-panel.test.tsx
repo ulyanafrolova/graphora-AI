@@ -85,11 +85,28 @@ test("component panel", async () => {
   const keys = screen.getAllByTestId("key-file").map((li) => li.textContent);
   expect(keys).toEqual(["auth/service.pyin 7", "auth/tokens.pyin 2"]);
   expect(screen.getByText("Cycle with users (2 edges)")).toBeInTheDocument();
-  expect(screen.getByText(missingLinks(142) ?? "")).toBeInTheDocument();
+  expect(within(screen.getByTestId("coverage")).getByText(missingLinks(142) ?? "")).toBeInTheDocument();
+  expect(screen.getAllByText(/not resolved/)).toHaveLength(1);
   await userEvent.click(screen.getByRole("button", { name: "Expand component" }));
   await userEvent.click(screen.getByRole("button", { name: "Ask about auth" }));
   expect(expand).toHaveBeenCalledOnce();
   expect(ask).toHaveBeenCalledWith("Explain the auth component");
+});
+
+test("an open component has no expand button", () => {
+  render(
+    <ComponentPanel
+      component={COMPONENTS.components?.[0] ?? null}
+      components={COMPONENTS}
+      keyFiles={KEY_FILES}
+      cycles={CYCLES}
+      files={FILES}
+      onAsk={vi.fn()}
+      onSelect={vi.fn()}
+    />,
+  );
+  expect(screen.queryByRole("button", { name: "Expand component" })).toBeNull();
+  expect(screen.getByRole("button", { name: "Ask about auth" })).toBeInTheDocument();
 });
 
 test("file panel", async () => {

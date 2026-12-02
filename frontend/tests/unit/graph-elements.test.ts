@@ -269,6 +269,6 @@ test("file level: files sit in a cluster per component, sized by their importers
 
 test("a component with unresolved imports says its links may be missing", () => {
   expect(missingLinks(0)).toBeNull();
-  expect(missingLinks(1)).toBe("1 import of these files is not resolved, so links between files may be missing.");
-  expect(missingLinks(142)).toBe("142 imports of these files are not resolved, so links between files may be missing.");
+  expect(missingLinks(1)).toBe("1 import not resolved · links may be missing");
+  expect(missingLinks(142)).toBe("142 imports not resolved · links may be missing");
 });

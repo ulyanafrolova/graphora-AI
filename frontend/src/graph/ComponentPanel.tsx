@@ -8,7 +8,7 @@ export interface ComponentPanelProps {
   keyFiles: Answer | undefined;
   cycles: Answer | undefined;
   files: Files | undefined;
-  onExpand: () => void;
+  onExpand?: () => void; // left out when the component is already open
   onAsk: (question: string) => void;
   onSelect: (id: string) => void;
 }
@@ -49,7 +49,6 @@ export function ComponentPanel({
         : `Cycle inside ${component.name} (${edges})`;
     });
   const missing = missingLinks(component.unresolved);
-  if (missing !== null) issues.push(missing);
 
   return (
     <aside className="side-panel">
@@ -97,10 +96,20 @@ export function ComponentPanel({
           ))}
         </>
       )}
+      {missing !== null && (
+        <>
+          <div className="label">Coverage</div>
+          <p className="muted" data-testid="coverage">
+            {missing}
+          </p>
+        </>
+      )}
       <div className="actions">
-        <button type="button" className="primary" onClick={onExpand}>
-          Expand component
-        </button>
+        {onExpand && (
+          <button type="button" className="primary" onClick={onExpand}>
+            Expand component
+          </button>
+        )}
         <button type="button" onClick={() => onAsk(`Explain the ${component.name} component`)}>
           Ask about {component.name}
         </button>

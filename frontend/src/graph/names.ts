@@ -38,6 +38,5 @@ function fit(label: string): string {
 /** Why a component may show few links: its imports that point nowhere (counted by the service). */
 export function missingLinks(unresolved: number | undefined): string | null {
   if (!unresolved) return null;
-  const one = unresolved === 1;
-  return `${unresolved} import${one ? "" : "s"} of these files ${one ? "is" : "are"} not resolved, so links between files may be missing.`;
+  return `${unresolved} import${unresolved === 1 ? "" : "s"} not resolved · links may be missing`;
 }
