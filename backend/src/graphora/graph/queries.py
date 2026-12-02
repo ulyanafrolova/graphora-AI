@@ -743,7 +743,8 @@ def components(ix: GraphIndex, *, include_type_only: bool = True) -> Answer:
         if code:
             named += _code_groups(code, root, inside[root])
         if tests:
-            named.append((tests, f"{root}/tests" if root else "tests"))
+            test_project = root and _is_test(root + "/x")  # a project that is itself a test project
+            named.append((tests, root if test_project else f"{root}/tests" if root else "tests"))
     named.sort(key=lambda pair: pair[0][0])
     names = _unique([b for _, b in named])
     where = {f: i for i, (c, _) in enumerate(named) for f in c}

@@ -229,3 +229,8 @@ def test_majority_folder_names():
     assert names([even]) == ["backend/src/graphora"]
     deep = ["svc/a/b/c/1.py", "svc/a/b/c/2.py", "svc/a/b/c/3.py", "svc/x.py"]
     assert names([deep]) == ["svc/a/b/c"]
+
+
+def test_a_test_project_is_named_by_its_folder():
+    d = project_doc([], files=["tests/Core.Tests/A.cs", "src/Core/B.cs"], markers=["tests/Core.Tests/Core.Tests.csproj", "src/Core/Core.csproj"])
+    assert [n for n, _ in groups(answer(d))] == ["src/Core", "tests/Core.Tests"]
