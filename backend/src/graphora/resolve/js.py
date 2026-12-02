@@ -15,7 +15,7 @@ from importlib import resources
 from graphora.adapters.js.extract import ImportRecord
 from graphora.resolve.tsconfig import Configs
 
-RESOLVER_VERSION = "0.2.0"  # 0.2.0: `.`, `..`, trailing `/` resolve to a folder index; a `paths` miss falls through
+RESOLVER_VERSION = "0.3.0"  # 0.3.0: options of a config named in `references` (021)
 BUILTINS_VERSION = "26.0.0"
 
 EXTENSIONS = (".ts", ".tsx", ".d.ts", ".mts", ".cts", ".js", ".jsx", ".mjs", ".cjs", ".json")
