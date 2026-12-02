@@ -128,10 +128,17 @@ export function toElements(input: ElementsInput): ElementDefinition[] {
 
   if (input.level === "component") {
     const open = comps.findIndex((c) => c.id === input.component);
-    // the open component is not drawn: its files lie free in the middle, the other components collapsed around them
+    const openId = comps[open]?.id;
+    const linked = new Set<string>();
+    for (const l of input.components.links ?? []) {
+      if (l.source === openId) linked.add(l.target);
+      if (l.target === openId) linked.add(l.source);
+    }
+    // the open component is not drawn: its files lie free in the middle, the components it is linked with collapsed
+    // around them
     comps.forEach((c, i) => {
       if (i !== open) {
-        componentNode(c, i, "neighbour");
+        if (linked.has(c.id)) componentNode(c, i, "neighbour");
         return;
       }
       for (const f of c.files.filter(shownFile))
@@ -166,9 +173,8 @@ export function toElements(input: ElementsInput): ElementDefinition[] {
       const [source = "", target = ""] = key.split("->");
       edge(source, target, { imports: agg.imports }, classes("link", agg.heuristic && "heuristic"));
     }
-    const openId = comps[open]?.id;
     for (const l of input.components.links ?? []) {
-      if (l.source === openId || l.target === openId) continue;
+      if (l.source === openId || l.target === openId || !linked.has(l.source) || !linked.has(l.target)) continue;
       edge(
         l.source,
         l.target,

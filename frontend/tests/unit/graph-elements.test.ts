@@ -116,6 +116,11 @@ test("component level: the open component's files without a frame, the others co
   const other = toElements({ ...base, level: "component", component: "component:2" });
   const incoming = other.filter((e) => "source" in e.data).map((e) => [e.data.source, e.data.target, e.data.imports]);
   expect(incoming).toContainEqual(["component:1", "file:b/z.py", 3]);
+  const lonely = { id: "component:3", name: "c", files: ["file:c/w.py"], file_count: 1, has_cycle: false };
+  const three = { ...COMPONENTS, components: [...(COMPONENTS.components ?? []), lonely] } as Answer;
+  expect(
+    ids(toElements({ ...base, components: three, level: "component", component: "component:1" }), "nodes"),
+  ).toEqual(["file:a/x.py", "file:a/y.py", "component:2"]);
 });
 
 const notClusters = (els: ReturnType<typeof toElements>) => els.filter((e) => e.data.kind !== "cluster");

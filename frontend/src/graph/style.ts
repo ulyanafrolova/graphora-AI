@@ -107,6 +107,11 @@ export const STYLE: StylesheetJson = [
       "text-margin-y": 0,
     },
   },
+  // the components around an open one: small dashed circles, the files in the middle matter here
+  {
+    selector: "node.neighbour",
+    style: { width: 64, height: 64, "border-style": "dashed", "font-size": 13, "text-margin-y": 6 },
+  },
   { selector: "node.selected", style: { "border-color": COLOR.selected, "border-width": 4 } },
   { selector: "node.impacted", style: { "border-color": COLOR.impact, "border-width": 3 } },
   { selector: "node.dimmed", style: { opacity: 0.35 } },
