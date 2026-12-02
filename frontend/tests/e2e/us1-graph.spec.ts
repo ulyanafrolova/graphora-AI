@@ -52,3 +52,27 @@ test("file level shows externals, hide external removes them", async ({ page, re
   await expect(page.getByLabel("Hide external")).toBeChecked();
   await expect.poll(() => nodesWith(page, "external")).toEqual([]);
 });
+
+/// <reference lib="dom" />
+test("a double click opens a component from the system and the file level", async ({ page, request }) => {
+  const snap = await snapshotOf(request, "py-cycles");
+  const center = (id: string) =>
+    page.evaluate((id) => {
+      const box = document.querySelector("[data-testid=graph]") as HTMLElement & {
+        cy: { getElementById(id: string): { renderedPosition(): { x: number; y: number } } };
+      };
+      const p = box.cy.getElementById(id).renderedPosition();
+      const r = box.getBoundingClientRect();
+      return { x: r.left + p.x, y: r.top + p.y };
+    }, id);
+  for (const [level, node] of [
+    ["system", "component:2"],
+    ["file", "cluster:component:2"],
+  ] as const) {
+    await page.goto(at("py-cycles", snap, "graph", `level=${level}`));
+    await graphReady(page);
+    const { x, y } = await center(node);
+    await page.mouse.dblclick(x, y);
+    await expect(page).toHaveURL(/level=component&component=component%3A2/);
+  }
+});

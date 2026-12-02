@@ -121,6 +121,25 @@ export function GraphView({ route, graph, components, impact, cycles, hot, onCha
     g.on("tap", (event) => {
       if (event.target === g) handlers.current.onChange({ node: null, impact: false });
     });
+    // a double click opens the component under the pointer wherever it is drawn collapsed or as a cluster
+    g.on("dbltap", "node", (event) => {
+      const target = event.target as NodeSingular;
+      const kind = target.data("kind") as string;
+      const cluster = kind === "file" ? target.parent().filter(".cluster") : null;
+      const component =
+        kind === "component" && !target.isParent()
+          ? target.id()
+          : kind === "cluster"
+            ? (target.data("component") as string | undefined)
+            : (cluster?.data("component") as string | undefined);
+      if (component === undefined) return;
+      handlers.current.onChange({
+        level: "component",
+        component,
+        node: kind === "file" ? target.id() : null,
+        impact: false,
+      });
+    });
     const selection = () => {
       const id = handlers.current.focused;
       return id === null ? null : g.getElementById(id);
