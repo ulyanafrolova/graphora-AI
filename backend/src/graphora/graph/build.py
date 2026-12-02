@@ -34,6 +34,7 @@ from graphora.resolve import csharp as cs_resolve
 from graphora.resolve import http as http_resolve
 from graphora.resolve import js as js_resolve
 from graphora.resolve import python as py_resolve
+from graphora.resolve.pyprojects import read_projects
 from graphora.resolve.tsconfig import load_configs
 
 
@@ -68,8 +69,13 @@ def current_extractors() -> dict[str, str]:
     }
 
 
-def _python_graph(facts: dict[str, py_extract.FileFacts | None], snapshot: str, nodes: dict[str, Node], edges: list[Edge]) -> None:
-    index = py_resolve.build_index(sorted(facts))
+def _python_graph(
+    facts: dict[str, py_extract.FileFacts | None],
+    index: py_resolve.ModuleIndex,
+    snapshot: str,
+    nodes: dict[str, Node],
+    edges: list[Edge],
+) -> None:
     for path, file_facts in sorted(facts.items()):
         node = FileNode(path, "python", file_facts.definitions if file_facts else ())
         nodes[node.id] = node
@@ -89,7 +95,7 @@ def _python_graph(facts: dict[str, py_extract.FileFacts | None], snapshot: str, 
                         line=record.line,
                         column=record.column,
                         snapshot=snapshot,
-                        confidence="unresolved" if target.reason else "resolved",
+                        confidence=target.confidence,
                         reason=target.reason,
                         extractor=python.EXTRACTOR,
                         snippet_hash=snippet_hash(record.text),
@@ -144,12 +150,13 @@ def _js_graph(
 def _http_graph(
     py_facts: dict[str, py_extract.FileFacts | None],
     js_facts: dict[str, js_extract.FileFacts | None],
+    index: py_resolve.ModuleIndex,
     snapshot: str,
     nodes: dict[str, Node],
     edges: list[Edge],
 ) -> None:
     """Frontend HTTP calls linked to backend routes (specs/015-http-bridge research R1)."""
-    found, unresolved = http_resolve.bridge(py_facts, js_facts, snapshot)
+    found, unresolved = http_resolve.bridge(py_facts, js_facts, snapshot, index)
     for node in unresolved:
         nodes.setdefault(node.id, node)
     edges.extend(found)
@@ -368,7 +375,8 @@ def analyze(root: Path, max_files: int, max_bytes: int, deadline: Deadline, snap
     files = frozenset(walked.files)
     read = lambda path: contents.get(path, b"")  # an unreadable config or package.json reads as empty
     configs = load_configs(files, read)
-    invalid_configs = frozenset(configs.invalid)
+    py_projects = read_projects(files, read)
+    invalid_configs = frozenset(configs.invalid) | frozenset(py_projects.invalid)
 
     csproj_paths = sorted(p for p in walked.files if p.lower().endswith(".csproj"))
     csproj_folders = cs_resolve.csproj_folders(csproj_paths)
@@ -419,10 +427,11 @@ def analyze(root: Path, max_files: int, max_bytes: int, deadline: Deadline, snap
 
     nodes: dict[str, Node] = {}
     edges: list[Edge] = []
-    _python_graph(py_facts, snapshot, nodes, edges)
+    py_index = py_resolve.build_index(sorted(py_facts), py_projects)
+    _python_graph(py_facts, py_index, snapshot, nodes, edges)
     resolver = js_resolve.JsResolver(files, frozenset(languages), configs, js_resolve.workspace_names(files, read))
     _js_graph(js_facts, languages, resolver, snapshot, nodes, edges)
-    _http_graph(py_facts, js_facts, snapshot, nodes, edges)
+    _http_graph(py_facts, js_facts, py_index, snapshot, nodes, edges)
     projects = cs_resolve.Projects(csproj_facts, props_facts)
     _project_graph(projects, snapshot, nodes, edges)
     _solution_graph(solution_facts, solution_paths, projects.paths, snapshot, nodes, edges)
@@ -438,5 +447,5 @@ def analyze(root: Path, max_files: int, max_bytes: int, deadline: Deadline, snap
         files=tuple(coverage),
         skipped=tuple(walked.skipped),
     )
-    warnings = tuple(sorted(set(configs.invalid) | broken_csproj))
+    warnings = tuple(sorted(set(configs.invalid) | set(py_projects.invalid) | broken_csproj))
     return Analysis(doc, warnings, MappingProxyType(contents))
