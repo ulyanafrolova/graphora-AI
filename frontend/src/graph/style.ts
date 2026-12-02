@@ -84,16 +84,6 @@ export const STYLE: StylesheetJson = [
     },
   },
   {
-    selector: "node.expanded",
-    style: {
-      shape: "round-rectangle",
-      "border-style": "dashed",
-      "text-valign": "top",
-      "text-margin-y": -6,
-      "background-image": "none",
-    },
-  },
-  {
     selector: "node.file",
     style: {
       shape: "round-rectangle",
@@ -313,7 +303,5 @@ STYLE.push({
   style: { "border-width": 3, "border-color": COLOR.text, "min-zoomed-font-size": 0, color: COLOR.text },
 });
 STYLE.push({ selector: "node.file[size].impacted", style: { "border-width": 3, "border-color": COLOR.impact } });
-// an open component shows its files; a glow around the whole box only blurs them
-STYLE.push({ selector: "node.expanded.hotspot", style: { "underlay-opacity": 0 } });
 STYLE.push({ selector: "node.selected", style: { "border-color": COLOR.selected, "border-width": 4 } });
 STYLE.push({ selector: "node.impacted", style: { "border-color": COLOR.impact, "border-width": 3 } });

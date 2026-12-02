@@ -114,7 +114,6 @@ export function GraphView({ route, graph, components, impact, cycles, hot, onCha
       const kind = event.target.data("kind") as string;
       const { onChange: change, level: current } = handlers.current;
       if (kind === "component") {
-        if (current === "component" && event.target.isParent()) return;
         change(current === "system" ? { node: id } : { level: "component", component: id, node: null });
       } else if (kind === "cluster") {
         const component = event.target.data("component") as string | undefined;
@@ -132,7 +131,7 @@ export function GraphView({ route, graph, components, impact, cycles, hot, onCha
       const kind = target.data("kind") as string;
       const cluster = kind === "file" ? target.parent().filter(".cluster") : null;
       const component =
-        kind === "component" && !target.isParent()
+        kind === "component"
           ? target.id()
           : kind === "cluster"
             ? (target.data("component") as string | undefined)

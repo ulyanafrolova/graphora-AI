@@ -82,7 +82,7 @@ export function toElements(input: ElementsInput): ElementDefinition[] {
         selected && "selected",
         impacted && "impacted",
         // a parent's opacity fades its children too, so groups are never dimmed
-        input.impact !== null && !selected && !impacted && !/expanded|cluster/.test(cls) && "dimmed",
+        input.impact !== null && !selected && !impacted && !cls.includes("cluster") && "dimmed",
       ),
     });
   };
@@ -94,9 +94,8 @@ export function toElements(input: ElementsInput): ElementDefinition[] {
       classes: classes(cls, lit && "impact", input.impact !== null && !lit && "dimmed"),
     });
   };
-  const componentNode = (c: Component, i: number, expanded: boolean) => {
-    const impacted =
-      input.impact === null || expanded ? {} : { impacted: c.files.filter((f) => input.impact?.has(f)).length };
+  const componentNode = (c: Component, i: number, extra = "") => {
+    const impacted = input.impact === null ? {} : { impacted: c.files.filter((f) => input.impact?.has(f)).length };
     node(
       c.id,
       {
@@ -106,21 +105,16 @@ export function toElements(input: ElementsInput): ElementDefinition[] {
         color: i + 1,
         kind: "component",
         size: Math.round(48 + 100 * Math.sqrt(c.file_count / largest)),
-        ...(expanded ? {} : { dots: dotsImage(i + 1, c.file_count) }),
+        dots: dotsImage(i + 1, c.file_count),
         ...impacted,
       },
-      classes(
-        "component",
-        c.has_cycle && "cycle",
-        expanded && "expanded",
-        c.files.some((f) => input.hot?.has(f)) && "hotspot",
-      ),
-      expanded ? [] : c.files,
+      classes("component", extra, c.has_cycle && "cycle", c.files.some((f) => input.hot?.has(f)) && "hotspot"),
+      c.files,
     );
   };
 
   if (input.level === "system") {
-    comps.forEach((c, i) => componentNode(c, i, false));
+    comps.forEach((c, i) => componentNode(c, i));
     for (const l of input.components.links ?? []) {
       edge(
         l.source,
@@ -134,41 +128,47 @@ export function toElements(input: ElementsInput): ElementDefinition[] {
 
   if (input.level === "component") {
     const open = comps.findIndex((c) => c.id === input.component);
+    // the open component is not drawn: its files lie free in the middle, the other components collapsed around them
     comps.forEach((c, i) => {
-      componentNode(c, i, i === open);
-      if (i !== open) return;
+      if (i !== open) {
+        componentNode(c, i, "neighbour");
+        return;
+      }
       for (const f of c.files.filter(shownFile))
-        node(f, { label: label(f), parent: c.id, color: i + 1, kind: "file" }, "file");
+        node(f, { label: label(f), color: i + 1, kind: "file", component: c.id }, "file");
     });
     if (open < 0) return els;
     const inside = new Set(comps[open]?.files.filter(shownFile));
-    const out = new Map<string, { imports: number; heuristic: boolean }>();
+    const across = new Map<string, { imports: number; heuristic: boolean }>();
+    const add = (key: string, p: Pair) => {
+      const agg = across.get(key) ?? { imports: 0, heuristic: false };
+      agg.imports += p.imports;
+      agg.heuristic ||= !p.resolved;
+      across.set(key, agg);
+    };
     for (const p of filePairs(input.graph)) {
-      if (!inside.has(p.source)) continue;
-      if (inside.has(p.target)) {
+      const from = where.get(p.source);
+      const to = where.get(p.target);
+      if (inside.has(p.source) && inside.has(p.target)) {
         edge(
           p.source,
           p.target,
           { imports: p.imports },
           classes("link", !p.resolved && "heuristic", p.typeOnly && "type-only", inLoop(p.source, p.target) && "cycle"),
         );
-        continue;
+      } else if (inside.has(p.source) && to !== undefined && to !== open) {
+        add(`${p.source}->${comps[to]?.id ?? ""}`, p);
+      } else if (inside.has(p.target) && from !== undefined && from !== open) {
+        add(`${comps[from]?.id ?? ""}->${p.target}`, p);
       }
-      const target = where.get(p.target);
-      if (target === undefined || target === open) continue;
-      const key = `${p.source}->${comps[target]?.id ?? ""}`;
-      const agg = out.get(key) ?? { imports: 0, heuristic: false };
-      agg.imports += p.imports;
-      agg.heuristic ||= !p.resolved;
-      out.set(key, agg);
     }
-    for (const [key, agg] of out) {
+    for (const [key, agg] of across) {
       const [source = "", target = ""] = key.split("->");
       edge(source, target, { imports: agg.imports }, classes("link", agg.heuristic && "heuristic"));
     }
     const openId = comps[open]?.id;
     for (const l of input.components.links ?? []) {
-      if (l.source === openId) continue;
+      if (l.source === openId || l.target === openId) continue;
       edge(
         l.source,
         l.target,

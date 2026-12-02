@@ -99,7 +99,7 @@ export function placeAndLayout(cy: Core, elements: ElementDefinition[], onDone: 
 
 /** fcose takes about a minute on 1,500 files; files go on a grid in id order, collapsed components on a ring around it. */
 function gridAndRing(leaves: NodeCollection): void {
-  const inside = leaves.filter((n) => n.parent().nonempty());
+  const inside = leaves.filter(".file");
   const grid = inside.nonempty() ? inside : leaves;
   const cols = Math.ceil(Math.sqrt(grid.length));
   grid.forEach((n, i) => {

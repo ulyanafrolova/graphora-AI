@@ -98,12 +98,13 @@ test("system level: circles grow with the square root of the file count", () => 
   expect(els.filter((e) => !("source" in e.data)).map((e) => e.data.size)).toEqual([98, 148]);
 });
 
-test("component level: one component expanded, the others collapsed", () => {
+test("component level: the open component's files without a frame, the others collapsed around them", () => {
   const els = toElements({ ...base, level: "component", component: "component:1" });
-  expect(ids(els, "nodes")).toEqual(["component:1", "file:a/x.py", "file:a/y.py", "component:2"]);
+  expect(ids(els, "nodes")).toEqual(["file:a/x.py", "file:a/y.py", "component:2"]);
   const x = els.find((e) => e.data.id === "file:a/x.py");
-  expect(x?.data).toMatchObject({ parent: "component:1", label: "x.py" });
-  expect(els.find((e) => e.data.id === "component:1")?.classes).toContain("expanded");
+  expect(x?.data).toMatchObject({ label: "x.py", color: 1, component: "component:1" });
+  expect(x?.data.parent).toBeUndefined();
+  expect(els.find((e) => e.data.id === "component:2")?.classes).toContain("neighbour");
   const edges = els.filter((e) => "source" in e.data).map((e) => [e.data.source, e.data.target, e.classes]);
   expect(edges).toEqual([
     ["file:a/x.py", "file:a/x.py", "link type-only"],
@@ -111,8 +112,10 @@ test("component level: one component expanded, the others collapsed", () => {
     ["file:a/y.py", "file:a/x.py", "link"],
     ["file:a/x.py", "component:2", "link"],
     ["file:a/y.py", "component:2", "link heuristic"],
-    ["component:2", "component:1", "link between cycle"],
   ]);
+  const other = toElements({ ...base, level: "component", component: "component:2" });
+  const incoming = other.filter((e) => "source" in e.data).map((e) => [e.data.source, e.data.target, e.data.imports]);
+  expect(incoming).toContainEqual(["component:1", "file:b/z.py", 3]);
 });
 
 const notClusters = (els: ReturnType<typeof toElements>) => els.filter((e) => e.data.kind !== "cluster");
@@ -168,7 +171,6 @@ test("collapsed components show their impact count", () => {
     impact: new Set(["file:b/z.py", "file:b/tests/test_z.py"]),
   });
   expect(els.find((e) => e.data.id === "component:2")?.data.impacted).toBe(2);
-  expect(els.find((e) => e.data.id === "component:1")?.classes).not.toContain("dimmed");
 });
 
 test("is test", () => {
