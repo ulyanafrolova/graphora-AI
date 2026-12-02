@@ -88,3 +88,92 @@ def test_roots_named_by_packaging_settings():
     assert targets(ix, "libs/shared/tests/test_money.py", "from shared.money import cents") == [
         ("file:libs/shared/lib/shared/money.py", "cents", "resolved", None)
     ]
+
+
+# --- US2: projects never resolve into each other by accident -------------------------------------------------
+
+MONO = index(
+    {
+        "pyproject.toml": '[tool.uv.workspace]\nmembers = ["services/*"]\n',
+        "app/__init__.py": "",
+        "app/db.py": "",
+        "services/billing/pyproject.toml": (
+            '[project]\nname = "billing"\ndependencies = ["shared @ file:../../libs/shared", "users"]\n'
+            "[tool.uv.sources]\nusers = { workspace = true }\n"
+        ),
+        "services/billing/src/app/__init__.py": "",
+        "services/billing/src/app/db.py": "",
+        "services/billing/src/app/api.py": "",
+        "services/users/pyproject.toml": '[project]\nname = "users"\n',
+        "services/users/app/__init__.py": "",
+        "services/users/app/db.py": "",
+        "services/users/app/main.py": "",
+        "services/users/accounts.py": "",
+        "services/users/tools/pyproject.toml": "",
+        "services/users/tools/app/__init__.py": "",
+        "services/users/tools/run.py": "",
+        "libs/shared/pyproject.toml": '[tool.setuptools]\npackage-dir = {"" = "lib"}\n',
+        "libs/shared/lib/shared/__init__.py": "",
+        "libs/shared/lib/shared/money.py": "",
+        "libs/other/pyproject.toml": "",
+        "libs/other/reports.py": "",
+    }
+)
+
+
+@pytest.mark.parametrize(
+    "path, src, expected",
+    [
+        ("services/billing/src/app/api.py", "from app.db import session", [("file:services/billing/src/app/db.py", "session", "resolved", None)]),
+        ("services/users/app/main.py", "from app.db import session", [("file:services/users/app/db.py", "session", "resolved", None)]),
+        ("app/db.py", "import app", [("file:app/__init__.py", None, "resolved", None)]),
+        ("services/billing/src/app/api.py", "from shared.money import cents", [("file:libs/shared/lib/shared/money.py", "cents", "resolved", None)]),
+        ("services/billing/src/app/api.py", "import accounts", [("file:services/users/accounts.py", None, "resolved", None)]),
+        ("services/users/app/main.py", "from reports import monthly", [("unresolved:python:reports", "monthly", "unresolved", "other_project")]),
+        ("services/users/app/main.py", "import shared.money", [("unresolved:python:shared.money", None, "unresolved", "other_project")]),
+        ("services/users/tools/run.py", "import app", [("file:services/users/tools/app/__init__.py", None, "resolved", None)]),
+    ],
+)
+def test_projects_stay_apart(path, src, expected):
+    assert targets(MONO, path, src) == expected
+
+
+# --- US3: folders without a project file ---------------------------------------------------------------------
+
+LOOSE = index(
+    {
+        "pyproject.toml": "",
+        "app/__init__.py": "",
+        "fixtures/py-cycles/repo/loop/__init__.py": "",
+        "fixtures/py-cycles/repo/loop/a.py": "",
+        "fixtures/py-cycles/repo/loop/b.py": "",
+        "fixtures/py-cycles/repo/helpers.py": "",
+        "fixtures/py-cycles/helpers.py": "",
+        "scripts/tool/run.py": "",
+        "scripts/tool/fmt.py": "",
+        "scripts/other.py": "",
+        "svc/pyproject.toml": "",
+        "svc/a/b/c.py": "",
+        "svc/lone.py": "",
+    }
+)
+
+
+@pytest.mark.parametrize(
+    "path, src, expected",
+    [
+        ("fixtures/py-cycles/repo/loop/a.py", "from loop import b", [("file:fixtures/py-cycles/repo/loop/b.py", "b", "heuristic", "nearest_root")]),
+        ("fixtures/py-cycles/repo/loop/a.py", "import helpers", [("file:fixtures/py-cycles/repo/helpers.py", None, "heuristic", "nearest_root")]),
+        ("fixtures/py-cycles/repo/loop/a.py", "from loop import gone", [("file:fixtures/py-cycles/repo/loop/__init__.py", "gone", "heuristic", "nearest_root")]),
+        ("fixtures/py-cycles/repo/loop/a.py", "import loop.gone", [("unresolved:python:loop.gone", None, "unresolved", "not_found")]),
+        ("scripts/tool/run.py", "from fmt import line", [("file:scripts/tool/fmt.py", "line", "heuristic", "nearest_root")]),
+        ("scripts/tool/run.py", "import app", [("file:app/__init__.py", None, "resolved", None)]),
+        ("scripts/tool/run.py", "import requests", [("ext:python:requests", None, "resolved", None)]),
+        # the project folder itself is a root, never an ancestor guess, and the lookup stops there
+        ("svc/a/b/c.py", "import lone", [("file:svc/lone.py", None, "resolved", None)]),
+        ("svc/a/b/c.py", "import app", [("unresolved:python:app", None, "unresolved", "other_project")]),
+        ("svc/a/b/c.py", "import other", [("unresolved:python:other", None, "unresolved", "not_found")]),
+    ],
+)
+def test_nearest_root_for_folders_without_a_project(path, src, expected):
+    assert targets(LOOSE, path, src) == expected
