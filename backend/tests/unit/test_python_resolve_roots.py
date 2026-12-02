@@ -49,6 +49,8 @@ NESTED = index(
         ("backend/src/app/api.py", "import os", [("ext:python:os", None, "resolved", None)]),
         ("backend/src/app/api.py", "from requests import get", [("ext:python:requests", "get", "resolved", None)]),
         ("backend/src/app/api.py", "from app.gone import x", [("unresolved:python:app.gone", "x", "unresolved", "not_found")]),
+        # a folder of the repository named from inside a project that does not hold it: never a package on PyPI
+        ("backend/src/app/api.py", "from backend.src.app import service", [("unresolved:python:backend.src.app", "service", "unresolved", "not_found")]),
     ],
 )
 def test_nested_project_roots(path, src, expected):
