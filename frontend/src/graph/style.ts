@@ -178,6 +178,9 @@ export const STYLE: StylesheetJson = [
       color: COLOR.heuristic,
     },
   },
+  // an open component's links stay in the background until a file is hovered or selected (focus, below)
+  { selector: "edge.quiet", style: { opacity: 0.18 } },
+  { selector: "edge.quiet.cycle", style: { opacity: 0.6 } },
   {
     selector: "edge.impact",
     style: { "line-color": COLOR.impact, "target-arrow-color": COLOR.impact, width: 3, opacity: 1 },

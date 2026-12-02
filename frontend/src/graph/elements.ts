@@ -163,7 +163,12 @@ export function toElements(input: ElementsInput): ElementDefinition[] {
           p.source,
           p.target,
           { imports: p.imports },
-          classes("link", !p.resolved && "heuristic", p.typeOnly && "type-only", inLoop(p.source, p.target) && "cycle"),
+          classes(
+            "link quiet",
+            !p.resolved && "heuristic",
+            p.typeOnly && "type-only",
+            inLoop(p.source, p.target) && "cycle",
+          ),
         );
       } else if (inside.has(p.source) && to !== undefined && to !== open) {
         add(`${p.source}->${comps[to]?.id ?? ""}`, p);
@@ -173,7 +178,7 @@ export function toElements(input: ElementsInput): ElementDefinition[] {
     }
     for (const [key, agg] of across) {
       const [source = "", target = ""] = key.split("->");
-      edge(source, target, { imports: agg.imports }, classes("link", agg.heuristic && "heuristic"));
+      edge(source, target, { imports: agg.imports }, classes("link quiet", agg.heuristic && "heuristic"));
     }
     for (const l of input.components.links ?? []) {
       if (l.source === openId || l.target === openId || !linked.has(l.source) || !linked.has(l.target)) continue;
@@ -181,7 +186,7 @@ export function toElements(input: ElementsInput): ElementDefinition[] {
         l.source,
         l.target,
         { imports: l.imports, label: linkLabel(l) },
-        classes("link between", l.heuristic > 0 && "heuristic", l.in_cycle && "cycle", l.http > 0 && "http"),
+        classes("link between quiet", l.heuristic > 0 && "heuristic", l.in_cycle && "cycle", l.http > 0 && "http"),
       );
     }
     return els;

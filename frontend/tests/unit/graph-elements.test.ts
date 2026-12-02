@@ -119,11 +119,11 @@ test("component level: the open component's files without a frame, the others co
   expect(els.find((e) => e.data.id === "component:2")?.classes).toContain("neighbour");
   const edges = els.filter((e) => "source" in e.data).map((e) => [e.data.source, e.data.target, e.classes]);
   expect(edges).toEqual([
-    ["file:a/x.py", "file:a/x.py", "link type-only"],
-    ["file:a/x.py", "file:a/y.py", "link"],
-    ["file:a/y.py", "file:a/x.py", "link"],
-    ["file:a/x.py", "component:2", "link"],
-    ["file:a/y.py", "component:2", "link heuristic"],
+    ["file:a/x.py", "file:a/x.py", "link quiet type-only"],
+    ["file:a/x.py", "file:a/y.py", "link quiet"],
+    ["file:a/y.py", "file:a/x.py", "link quiet"],
+    ["file:a/x.py", "component:2", "link quiet"],
+    ["file:a/y.py", "component:2", "link quiet heuristic"],
   ]);
   const other = toElements({ ...base, level: "component", component: "component:2" });
   const incoming = other.filter((e) => "source" in e.data).map((e) => [e.data.source, e.data.target, e.data.imports]);
@@ -219,7 +219,7 @@ test("links inside a cycle group are marked", () => {
   expect(cls("file:a/x.py->file:a/y.py")).toBe("link cycle");
   expect(cls("file:a/x.py->file:b/z.py")).toBe("link");
   const inside = toElements({ ...base, level: "component", component: "component:1", cycles });
-  expect(inside.find((e) => e.data.id === "file:a/y.py->file:a/x.py")?.classes).toBe("link cycle");
+  expect(inside.find((e) => e.data.id === "file:a/y.py->file:a/x.py")?.classes).toBe("link quiet cycle");
 });
 
 test("component names on the graph keep the folder that tells them apart", () => {
@@ -278,5 +278,9 @@ test("component level: links between files are quiet until a file is in focus, l
   const cls = (id: string) => els.find((e) => e.data.id === id)?.classes ?? "";
   expect(cls("file:a/x.py->file:a/y.py")).toContain("quiet");
   expect(cls("file:a/x.py->component:2")).toContain("quiet");
-  expect(toElements(base).filter((e) => "source" in e.data).every((e) => !String(e.classes).includes("quiet"))).toBe(true);
+  expect(
+    toElements(base)
+      .filter((e) => "source" in e.data)
+      .every((e) => !String(e.classes).includes("quiet")),
+  ).toBe(true);
 });
