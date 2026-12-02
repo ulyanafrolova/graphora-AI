@@ -1,7 +1,7 @@
 // Answers of the service turned into Cytoscape elements: a view only, no graph walking (research R2).
 import type { ElementDefinition } from "cytoscape";
 
-import { componentLabel } from "./names";
+import { componentLabels } from "./names";
 
 import type { Answer, Component, GraphDocument } from "@/api/types";
 import type { Hidden, Level } from "@/state/route";
@@ -50,12 +50,13 @@ function filePairs(graph: GraphDocument): Pair[] {
 
 const cmp = (a: string, b: string) => (a < b ? -1 : a > b ? 1 : 0);
 const label = (id: string) => id.slice(id.lastIndexOf("/") + 1).replace(/^(file|ext:[a-z]+):/, "");
-const caption = (c: Component, impacted?: number) =>
-  `${componentLabel(c.name)}\n${c.file_count} ${c.file_count === 1 ? "file" : "files"}${impacted ? `\n${impacted} affected` : ""}`;
+const caption = (name: string, c: Component, impacted?: number) =>
+  `${name}\n${c.file_count} ${c.file_count === 1 ? "file" : "files"}${impacted ? `\n${impacted} affected` : ""}`;
 const classes = (...names: (string | false)[]) => names.filter(Boolean).join(" ");
 
 export function toElements(input: ElementsInput): ElementDefinition[] {
   const comps = input.components.components ?? [];
+  const names = componentLabels(comps.map((c) => c.name));
   const where = new Map<string, number>();
   comps.forEach((c, i) => c.files.forEach((f) => where.set(f, i)));
   const loop = new Map<string, number>();
@@ -94,8 +95,8 @@ export function toElements(input: ElementsInput): ElementDefinition[] {
     node(
       c.id,
       {
-        label: componentLabel(c.name),
-        caption: caption(c, impacted.impacted),
+        label: names[i],
+        caption: caption(names[i] ?? c.name, c, impacted.impacted),
         count: c.file_count,
         color: i + 1,
         kind: "component",
@@ -195,7 +196,7 @@ export function toElements(input: ElementsInput): ElementDefinition[] {
     if (count === 0) return;
     node(
       `cluster:${c.id}`,
-      { label: `${componentLabel(c.name)} (${count})`, color: i + 1, kind: "cluster", component: c.id },
+      { label: `${names[i] ?? c.name} (${count})`, color: i + 1, kind: "cluster", component: c.id },
       "cluster",
     );
   });

@@ -2,7 +2,7 @@ import { expect, test } from "vitest";
 
 import type { Answer, GraphDocument } from "@/api/types";
 import { isTest, toElements, type ElementsInput } from "@/graph/elements";
-import { componentLabel } from "@/graph/names";
+import { componentLabels } from "@/graph/names";
 
 type E = { source: string; target: string; confidence?: string; type_only?: boolean; type?: string };
 
@@ -193,14 +193,32 @@ test("links inside a cycle group are marked", () => {
   expect(inside.find((e) => e.data.id === "file:a/y.py->file:a/x.py")?.classes).toBe("link cycle");
 });
 
-test("long component names are shortened from the left on the graph", () => {
-  expect(componentLabel("fixtures/repos/csharp-multiproject/repo/src")).toBe("…/csharp-multiproject/repo/src");
-  expect(componentLabel("fixtures/repos/ts-barrels/repo/src/types · 2")).toBe("…/ts-barrels/repo/src/types · 2");
-  expect(componentLabel("backend")).toBe("backend");
-  expect(componentLabel("src/auth · 3")).toBe("src/auth · 3");
-  expect(componentLabel("a-very-long-single-folder-name-without-any-slash-in-it")).toBe(
-    "a-very-long-single-folder-name-without-any-slash-in-it",
-  );
+test("component names on the graph keep the folder that tells them apart", () => {
+  expect(
+    componentLabels([
+      "fixtures/repos/csharp-multiproject/repo",
+      "fixtures/repos/csharp-multiproject/repo/src",
+      "fixtures/repos/ts-barrels/repo/src",
+      "fixtures/repos/ts-barrels/repo/src/types",
+      "backend",
+      "frontend/src",
+      "src/auth · 3",
+      "src",
+      ".",
+      "a-very-long-single-folder-name-without-any-slash-in-it",
+    ]),
+  ).toEqual([
+    "csharp-multiproject/repo",
+    "csharp-multiproject/repo/src",
+    "ts-barrels",
+    "types",
+    "backend",
+    "frontend",
+    "auth · 3",
+    "src",
+    ".",
+    "…er-name-without-any-slash-in-it",
+  ]);
 });
 
 test("file level: files sit in a cluster per component, sized by their importers", () => {
