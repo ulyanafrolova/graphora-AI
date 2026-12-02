@@ -1,0 +1,38 @@
+{
+  "snapshot_kind": "content",
+  "nodes": [
+    {"id": "file:src/main.ts", "kind": "file", "language": "typescript", "definitions": [],
+     "exports": [{"name": "total", "local": "total", "line": 5}]},
+    {"id": "file:src/ui/label.ts", "kind": "file", "language": "typescript", "definitions": [],
+     "exports": [{"name": "label", "local": "label", "line": 3}]},
+    {"id": "file:src/util.ts", "kind": "file", "language": "typescript",
+     "definitions": [{"kind": "function", "name": "add", "line": 1, "exported_as": ["add"]}], "exports": []},
+    {"id": "file:vite.config.ts", "kind": "file", "language": "typescript", "definitions": [],
+     "exports": [{"name": "default", "local": "add", "line": 4}]},
+    {"id": "unresolved:npm:@/missing", "kind": "unresolved", "ecosystem": "npm"},
+    {"id": "unresolved:npm:@/util", "kind": "unresolved", "ecosystem": "npm"}
+  ],
+  "edges": [
+    {"source": "file:src/main.ts", "line": 1, "type": "imports", "form": "static", "target": "file:src/util.ts", "symbol": "add", "confidence": "resolved", "reason": null},
+    {"source": "file:src/main.ts", "line": 2, "type": "imports", "form": "static", "target": "file:src/ui/label.ts", "symbol": "label", "confidence": "resolved", "reason": null},
+    {"source": "file:src/main.ts", "line": 3, "type": "imports", "form": "static", "target": "unresolved:npm:@/missing", "symbol": "gone", "confidence": "unresolved", "reason": "not_found"},
+    {"source": "file:src/ui/label.ts", "line": 1, "type": "imports", "form": "static", "target": "file:src/util.ts", "symbol": "add", "confidence": "resolved", "reason": null},
+    {"source": "file:vite.config.ts", "line": 2, "type": "imports", "form": "static", "target": "unresolved:npm:@/util", "symbol": "add", "confidence": "unresolved", "reason": "not_found"}
+  ],
+  "coverage": [
+    {"path": "package.json", "language": "typescript", "status": "not_code", "flags": []},
+    {"path": "src/main.ts", "language": "typescript", "status": "analyzed", "flags": []},
+    {"path": "src/ui/label.ts", "language": "typescript", "status": "analyzed", "flags": []},
+    {"path": "src/util.ts", "language": "typescript", "status": "analyzed", "flags": []},
+    {"path": "tsconfig.app.json", "language": null, "status": "not_code", "flags": []},
+    {"path": "tsconfig.json", "language": "typescript", "status": "not_code", "flags": []},
+    {"path": "tsconfig.node.json", "language": null, "status": "not_code", "flags": []},
+    {"path": "vite.config.ts", "language": "typescript", "status": "analyzed", "flags": []}
+  ],
+  "skipped": [],
+  "history": {
+    "status": "not_available", "reason": "no_git", "commit": null, "window_start": null, "newest": null,
+    "oldest": null, "commits_read": 0, "merges_skipped": 0, "shallow_skipped": 0, "local_changes": false,
+    "files": []
+  }
+}

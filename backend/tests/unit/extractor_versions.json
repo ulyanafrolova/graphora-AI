@@ -14,6 +14,7 @@
   "js-adapter@0.2.0": "304728d2dfb0086c",
   "js-adapter@0.3.0": "a046826277e80e6a",
   "js-resolver@0.2.0": "9649adb21d4b1e91",
+  "js-resolver@0.3.0": "cd314d5cafe55139",
   "node-builtins@26.0.0": "4df16d189277975c",
   "python-adapter@0.3.0": "caa8701ef965c23c",
   "python-adapter@0.4.0": "e494d89dff5da349",
