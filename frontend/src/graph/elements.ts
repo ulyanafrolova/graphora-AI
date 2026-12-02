@@ -2,7 +2,7 @@
 import type { ElementDefinition } from "cytoscape";
 
 import { componentLabels } from "./names";
-import { dotsImage } from "./style";
+import { dotsImage, PALETTE } from "./style";
 
 import type { Answer, Component, ComponentLink, GraphDocument } from "@/api/types";
 import type { Hidden, Level } from "@/state/route";
@@ -56,6 +56,8 @@ const caption = (name: string, c: Component, impacted?: number) =>
 // a cycle is the more urgent fact, so it wins the one label a link has room for
 const linkLabel = (l: ComponentLink) =>
   l.in_cycle ? "cycle" : l.http > 0 ? `HTTP · ${l.http} ${l.http === 1 ? "route" : "routes"}` : "";
+// colour number of the i-th component; the palette repeats after its last colour, 0 is no component
+const hue = (i: number | undefined) => (i === undefined || i < 0 ? 0 : (i % PALETTE.length) + 1);
 const classes = (...names: (string | false)[]) => names.filter(Boolean).join(" ");
 
 export function toElements(input: ElementsInput): ElementDefinition[] {
@@ -102,10 +104,10 @@ export function toElements(input: ElementsInput): ElementDefinition[] {
         label: names[i],
         caption: caption(names[i] ?? c.name, c, impacted.impacted),
         count: c.file_count,
-        color: i + 1,
+        color: hue(i),
         kind: "component",
         size: Math.round(48 + 100 * Math.sqrt(c.file_count / largest)),
-        dots: dotsImage(i + 1, c.file_count),
+        dots: dotsImage(hue(i), c.file_count),
         ...impacted,
       },
       classes("component", extra, c.has_cycle && "cycle", c.files.some((f) => input.hot?.has(f)) && "hotspot"),
@@ -142,7 +144,7 @@ export function toElements(input: ElementsInput): ElementDefinition[] {
         return;
       }
       for (const f of c.files.filter(shownFile))
-        node(f, { label: label(f), color: i + 1, kind: "file", component: c.id }, "file");
+        node(f, { label: label(f), color: hue(i), kind: "file", component: c.id }, "file");
     });
     if (open < 0) return els;
     const inside = new Set(comps[open]?.files.filter(shownFile));
@@ -208,7 +210,7 @@ export function toElements(input: ElementsInput): ElementDefinition[] {
     if (count === 0) return;
     node(
       `cluster:${c.id}`,
-      { label: `${names[i] ?? c.name} (${count})`, color: i + 1, kind: "cluster", component: c.id },
+      { label: `${names[i] ?? c.name} (${count})`, color: hue(i), kind: "cluster", component: c.id },
       "cluster",
     );
   });
@@ -218,7 +220,7 @@ export function toElements(input: ElementsInput): ElementDefinition[] {
       f,
       {
         label: label(f),
-        color: (i ?? -1) + 1,
+        color: hue(i),
         kind: "file",
         size: size(f),
         group: group(f),
@@ -240,7 +242,7 @@ export function toElements(input: ElementsInput): ElementDefinition[] {
       {
         imports: p.imports,
         fine: true,
-        color: (where.get(p.source) ?? -1) + 1,
+        color: hue(where.get(p.source)),
         cross: group(p.source) !== group(p.target),
       },
       classes(

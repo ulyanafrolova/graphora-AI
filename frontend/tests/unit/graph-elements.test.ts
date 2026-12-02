@@ -89,6 +89,18 @@ test("system level: components and component links", () => {
   ]);
 });
 
+test("component colours repeat the palette instead of running out", () => {
+  const many = Array.from({ length: 16 }, (_, i) => ({
+    id: `component:${i + 1}`,
+    name: `c${i}`,
+    files: [`file:c${i}/a.py`],
+    file_count: 1,
+    has_cycle: false,
+  }));
+  const els = toElements({ ...base, components: { components: many, links: [] } as unknown as Answer });
+  expect(els.map((e) => e.data.color)).toEqual([1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 1, 2]);
+});
+
 test("system level: circles grow with the square root of the file count", () => {
   const big = { ...COMPONENTS.components?.[1], file_count: 8 };
   const els = toElements({
