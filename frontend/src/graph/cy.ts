@@ -72,11 +72,11 @@ export function placeAndLayout(cy: Core, elements: ElementDefinition[], onDone: 
   }
   const system = cy.nodes(":parent").empty() && leaves.not(".component").empty();
   if (system && cy.edges().empty()) {
-    // fcose packs unlinked nodes into a tight grid; a ring leaves room for the names
-    const ring = Math.max(200, (leaves.length * 230) / (2 * Math.PI));
+    // fcose packs unlinked nodes edge to edge; staggered rows leave room for the names
+    const cols = Math.ceil(Math.sqrt(leaves.length * (cy.width() / Math.max(cy.height(), 1) || 1)));
     leaves.forEach((n, i) => {
-      const angle = (2 * Math.PI * i) / leaves.length - Math.PI / 2;
-      n.position({ x: ring * Math.cos(angle), y: ring * Math.sin(angle) });
+      const row = Math.floor(i / cols);
+      n.position({ x: (i % cols) * 240 + (row % 2) * 120, y: row * 210 });
     });
     finish();
     return;
