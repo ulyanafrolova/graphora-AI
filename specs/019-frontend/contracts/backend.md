@@ -21,11 +21,14 @@ queries.cycles(ix, *, include_type_only=True, limit=None, level="file") -> Answe
     {"id": "component:1", "name": "src/auth", "files": ["file:src/auth/service.py", "…"], "file_count": 4, "has_cycle": true}
   ],
   "links": [
-    {"source": "component:1", "target": "component:2", "imports": 6, "heuristic": 0, "in_cycle": true}
+    {"source": "component:1", "target": "component:2", "imports": 6, "heuristic": 0, "http": 0, "in_cycle": true}
   ],
   "completeness": {"unresolved_imports": 0, "not_analyzed_files": 0, "files_with_errors": 0}
 }
 ```
+
+`http` counts the routes that files of the source component call in the target one (`http_call` edges, one per
+route however many calls reach it). Calls to other hosts are never recorded (015 FR-009), so they are not counted.
 
 `cycles` group with a cut:
 

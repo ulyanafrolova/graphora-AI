@@ -212,6 +212,7 @@ class ComponentLink:
     target: str
     imports: int
     heuristic: int
+    http: int  # routes called across the link, one per route however many calls
     in_cycle: bool
 
     def to_dict(self) -> dict[str, Any]:
@@ -220,6 +221,7 @@ class ComponentLink:
             "target": self.target,
             "imports": self.imports,
             "heuristic": self.heuristic,
+            "http": self.http,
             "in_cycle": self.in_cycle,
         }
 
