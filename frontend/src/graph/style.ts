@@ -49,7 +49,7 @@ export function dotsImage(color: number, files: number): string {
   const dots = DOTS.slice(0, Math.min(DOTS.length, Math.max(files, 1)))
     .map(([x, y]) => `<circle cx="${x}" cy="${y}" r="4.5" fill="${fill}"/>`)
     .join("");
-  return `data:image/svg+xml;utf8,${encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100">${dots}</svg>`)}`;
+  return `data:image/svg+xml;utf8,${encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" width="100" height="100" viewBox="0 0 100 100">${dots}</svg>`)}`;
 }
 
 export const STYLE: StylesheetJson = [
@@ -132,12 +132,38 @@ export const STYLE: StylesheetJson = [
       opacity: 0.85,
     },
   },
+  // links between components: straight and thick like the mockup, the arrow left out
+  {
+    selector: "edge.between",
+    style: {
+      width: "mapData(imports, 1, 30, 2, 9)",
+      "curve-style": "straight",
+      "target-arrow-shape": "none",
+      label: "data(label)",
+      color: COLOR.muted,
+      "font-size": 12,
+      "font-family": "SF Mono, Menlo, monospace",
+      "text-background-color": COLOR.bg,
+      "text-background-opacity": 1,
+      "text-background-padding": "3px",
+    },
+  },
   { selector: "edge.type-only", style: { "line-style": "dotted" } },
   {
     selector: "edge.heuristic",
     style: { "line-style": "dashed", "line-color": COLOR.heuristic, "target-arrow-color": COLOR.heuristic },
   },
   { selector: "edge.cycle", style: { "line-color": COLOR.cycle, "target-arrow-color": COLOR.cycle } },
+  { selector: "edge.between.cycle", style: { color: COLOR.cycle } },
+  {
+    selector: "edge.between.http",
+    style: {
+      "line-style": "dashed",
+      "line-dash-pattern": [8, 5],
+      "line-color": COLOR.heuristic,
+      color: COLOR.heuristic,
+    },
+  },
   {
     selector: "edge.impact",
     style: { "line-color": COLOR.impact, "target-arrow-color": COLOR.impact, width: 3, opacity: 1 },

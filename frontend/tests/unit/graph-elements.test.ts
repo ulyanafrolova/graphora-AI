@@ -41,8 +41,8 @@ const COMPONENTS = {
     { id: "component:2", name: "b", files: ["file:b/z.py", "file:b/tests/test_z.py"], file_count: 2, has_cycle: false },
   ],
   links: [
-    { source: "component:1", target: "component:2", imports: 3, heuristic: 1, in_cycle: false },
-    { source: "component:2", target: "component:1", imports: 1, heuristic: 0, in_cycle: true },
+    { source: "component:1", target: "component:2", imports: 3, heuristic: 1, http: 2, in_cycle: false },
+    { source: "component:2", target: "component:1", imports: 1, heuristic: 0, http: 0, in_cycle: true },
   ],
 } as unknown as Answer;
 
@@ -83,9 +83,9 @@ test("system level: components and component links", () => {
   expect(String(nodes[0]?.data.dots)).toMatch(/^data:image\/svg\+xml/);
   expect(nodes[0]?.classes).toContain("cycle");
   const edges = els.filter((e) => "source" in e.data);
-  expect(edges.map((e) => [e.data.source, e.data.target, e.data.imports, e.classes])).toEqual([
-    ["component:1", "component:2", 3, "link heuristic"],
-    ["component:2", "component:1", 1, "link cycle"],
+  expect(edges.map((e) => [e.data.source, e.data.target, e.data.imports, e.data.label, e.classes])).toEqual([
+    ["component:1", "component:2", 3, "HTTP · 2 routes", "link between heuristic http"],
+    ["component:2", "component:1", 1, "cycle", "link between cycle"],
   ]);
 });
 
@@ -111,7 +111,7 @@ test("component level: one component expanded, the others collapsed", () => {
     ["file:a/y.py", "file:a/x.py", "link"],
     ["file:a/x.py", "component:2", "link"],
     ["file:a/y.py", "component:2", "link heuristic"],
-    ["component:2", "component:1", "link cycle"],
+    ["component:2", "component:1", "link between cycle"],
   ]);
 });
 
@@ -226,7 +226,7 @@ test("component names on the graph keep the folder that tells them apart", () =>
     "frontend",
     "auth · 3",
     "src",
-    ".",
+    "(root)",
     "…er-name-without-any-slash-in-it",
   ]);
 });

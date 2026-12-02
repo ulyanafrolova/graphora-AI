@@ -71,6 +71,7 @@ export interface ComponentLink {
   target: string;
   imports: number;
   heuristic: number;
+  http: number;
   in_cycle: boolean;
 }
 

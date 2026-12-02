@@ -28,9 +28,9 @@ const COMPONENTS = {
     { id: "component:3", name: "api", files: ["file:api/routes.py"], file_count: 1, has_cycle: false },
   ],
   links: [
-    { source: "component:1", target: "component:2", imports: 2, heuristic: 0, in_cycle: true },
-    { source: "component:2", target: "component:1", imports: 1, heuristic: 0, in_cycle: true },
-    { source: "component:3", target: "component:1", imports: 4, heuristic: 1, in_cycle: false },
+    { source: "component:1", target: "component:2", imports: 2, heuristic: 0, http: 0, in_cycle: true },
+    { source: "component:2", target: "component:1", imports: 1, heuristic: 0, http: 0, in_cycle: true },
+    { source: "component:3", target: "component:1", imports: 4, heuristic: 1, http: 0, in_cycle: false },
   ],
 } as unknown as Answer;
 const KEY_FILES = {

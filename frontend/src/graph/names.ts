@@ -26,7 +26,8 @@ export function componentLabels(names: string[]): string[] {
   const short = split.map(({ parts, at }) => parts[at] ?? "");
   return split.map(({ parts, at, suffix }, i) => {
     const twin = short.some((s, j) => j !== i && s === short[i]);
-    return fit(`${twin ? parts.slice(at).join("/") : short[i]}${suffix}`);
+    const name = twin ? parts.slice(at).join("/") : short[i];
+    return fit(`${name === "." ? "(root)" : name}${suffix}`);
   });
 }
 

@@ -4,7 +4,7 @@ import type { ElementDefinition } from "cytoscape";
 import { componentLabels } from "./names";
 import { dotsImage } from "./style";
 
-import type { Answer, Component, GraphDocument } from "@/api/types";
+import type { Answer, Component, ComponentLink, GraphDocument } from "@/api/types";
 import type { Hidden, Level } from "@/state/route";
 
 export interface ElementsInput {
@@ -53,6 +53,9 @@ const cmp = (a: string, b: string) => (a < b ? -1 : a > b ? 1 : 0);
 const label = (id: string) => id.slice(id.lastIndexOf("/") + 1).replace(/^(file|ext:[a-z]+):/, "");
 const caption = (name: string, c: Component, impacted?: number) =>
   `${name}\n${c.file_count} ${c.file_count === 1 ? "file" : "files"}${impacted ? `\n${impacted} affected` : ""}`;
+// a cycle is the more urgent fact, so it wins the one label a link has room for
+const linkLabel = (l: ComponentLink) =>
+  l.in_cycle ? "cycle" : l.http > 0 ? `HTTP · ${l.http} ${l.http === 1 ? "route" : "routes"}` : "";
 const classes = (...names: (string | false)[]) => names.filter(Boolean).join(" ");
 
 export function toElements(input: ElementsInput): ElementDefinition[] {
@@ -122,8 +125,8 @@ export function toElements(input: ElementsInput): ElementDefinition[] {
       edge(
         l.source,
         l.target,
-        { imports: l.imports },
-        classes("link", l.heuristic > 0 && "heuristic", l.in_cycle && "cycle"),
+        { imports: l.imports, label: linkLabel(l) },
+        classes("link between", l.heuristic > 0 && "heuristic", l.in_cycle && "cycle", l.http > 0 && "http"),
       );
     }
     return els;
@@ -169,8 +172,8 @@ export function toElements(input: ElementsInput): ElementDefinition[] {
       edge(
         l.source,
         l.target,
-        { imports: l.imports },
-        classes("link", l.heuristic > 0 && "heuristic", l.in_cycle && "cycle"),
+        { imports: l.imports, label: linkLabel(l) },
+        classes("link between", l.heuristic > 0 && "heuristic", l.in_cycle && "cycle", l.http > 0 && "http"),
       );
     }
     return els;
