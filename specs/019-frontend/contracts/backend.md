@@ -18,7 +18,7 @@ queries.cycles(ix, *, include_type_only=True, limit=None, level="file") -> Answe
   "total": 3,
   "truncated": false,
   "components": [
-    {"id": "component:1", "name": "src/auth", "files": ["file:src/auth/service.py", "…"], "file_count": 4, "has_cycle": true}
+    {"id": "component:1", "name": "src/auth", "files": ["file:src/auth/service.py", "…"], "file_count": 4, "has_cycle": true, "unresolved": 0}
   ],
   "links": [
     {"source": "component:1", "target": "component:2", "imports": 6, "heuristic": 0, "http": 0, "in_cycle": true}
@@ -27,6 +27,8 @@ queries.cycles(ix, *, include_type_only=True, limit=None, level="file") -> Answe
 }
 ```
 
+`unresolved` counts the imports of a component's files that point nowhere (unresolved edges, type-only ones only
+with `include_type_only`); the UI shows it so a component without links says why.
 `http` counts the routes that files of the source component call in the target one (`http_call` edges, one per
 route however many calls reach it). Calls to other hosts are never recorded (015 FR-009), so they are not counted.
 

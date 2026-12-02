@@ -162,3 +162,11 @@ def test_names():
         "src · 3",
     ]
     assert names([["web/a.py"], ["web/b.py"], ["api/c.py"]]) == ["web", "web · 2", "api"]
+
+
+def test_unresolved_imports_counted_per_component():
+    gone = edge("a/x1.py", "unresolved:python:gone", line=4, confidence="unresolved", reason="not_found")
+    hidden = edge("b/y1.py", "unresolved:python:old", line=5, confidence="unresolved", reason="not_found", type_only=True)
+    d = doc(CLUSTERS + [gone, hidden], unresolved=("unresolved:python:gone", "unresolved:python:old"))
+    assert [c["unresolved"] for c in answer(d)["components"]] == [1, 1]
+    assert [c["unresolved"] for c in answer(d, include_type_only=False)["components"]] == [1, 0]

@@ -690,8 +690,15 @@ def components(ix: GraphIndex, *, include_type_only: bool = True) -> Answer:
     names = _unique([b for _, b in named])
     where = {f: i for i, (c, _) in enumerate(named) for f in c}
     loops = [set(group.files) for group in cycles(ix, include_type_only=include_type_only).groups or ()]
+    unresolved = {f: sum(1 for e in edges if include_type_only or not e.type_only) for f, edges in ix.unresolved.items()}
     comps = tuple(
-        Component(f"component:{i + 1}", names[i], tuple(c), any(loop <= set(c) for loop in loops))
+        Component(
+            f"component:{i + 1}",
+            names[i],
+            tuple(c),
+            any(loop <= set(c) for loop in loops),
+            sum(unresolved.get(f, 0) for f in c),
+        )
         for i, (c, _) in enumerate(named)
     )
     imports: Counter[tuple[int, int]] = Counter()
