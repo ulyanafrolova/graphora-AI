@@ -147,3 +147,85 @@ def test_names():
         "src · 3",
     ]
     assert names([["web/a.py"], ["web/b.py"], ["api/c.py"]]) == ["web", "web · 2", "api"]
+
+
+def project_doc(edges, files=(), markers=()):
+    """`doc` plus marker files (pyproject.toml, package.json, …) in coverage, as the walk lists them."""
+    d = doc(edges, files)
+    extra = tuple(CoverageFile(m, "python", "not_code") for m in markers)
+    return GraphDocument(d.snapshot, d.extractors, d.nodes, d.edges, tuple(sorted(d.files + extra, key=lambda f: f.path)), ())
+
+
+def groups(a):
+    return [(c["name"], [f.removeprefix("file:") for f in c["files"]]) for c in a["components"]]
+
+
+# --- 022: tests apart ----------------------------------------------------------------------------------------
+
+
+def test_tests_are_their_own_component_per_project():
+    d = project_doc(
+        [
+            edge("backend/src/app/a.py", "backend/src/app/b.py"),
+            edge("backend/tests/test_a.py", "backend/src/app/a.py"),
+            edge("backend/tests/conftest.py", "backend/src/app/b.py"),
+            edge("web/src/x.test.ts", "web/src/x.ts"),
+            edge("web/src/y.ts", "web/src/x.ts"),
+        ],
+        files=["backend/src/app/c_test.py", "lib/test_lib.py", "lib/core.py", "web/__tests__/z.ts", "web/e2e/w.spec.tsx"],
+        markers=["backend/pyproject.toml", "web/package.json"],
+    )
+    a = answer(d)
+    assert groups(a) == [
+        ("backend/src/app", ["backend/src/app/a.py", "backend/src/app/b.py"]),
+        ("backend/tests", ["backend/src/app/c_test.py", "backend/tests/conftest.py", "backend/tests/test_a.py"]),
+        ("lib", ["lib/core.py"]),
+        ("tests", ["lib/test_lib.py"]),
+        ("web/src", ["web/src/x.ts", "web/src/y.ts"]),
+        ("web/tests", ["web/__tests__/z.ts", "web/e2e/w.spec.tsx", "web/src/x.test.ts"]),
+    ]
+    names = {c["id"]: c["name"] for c in a["components"]}
+    assert ("backend/tests", "backend/src/app") in {(names[l["source"]], names[l["target"]]) for l in a["links"]}
+
+
+def test_is_test():
+    for p in ["tests/a.py", "x/test/b.py", "a/__tests__/c.ts", "a/x_test.py", "a/test_x.py", "a/x.test.ts", "a/x.spec.tsx",
+              "src/App.Tests/A.cs"]:
+        assert queries._is_test(p), p
+    for p in ["src/testing.py", "contest.py", "latest/a.py", "a/attest.ts", "src/Tests.cs"]:
+        assert not queries._is_test(p), p
+
+
+# --- 022: projects apart -------------------------------------------------------------------------------------
+
+
+def test_projects_never_share_a_component():
+    d = project_doc(
+        [edge("fixtures/a/repo/x.py", "fixtures/b/repo/y.py"), edge("fixtures/a/repo/x.py", "fixtures/a/repo/z.py")],
+        files=["fixtures/a/repo/lone.py", "fixtures/b/repo/lone.py", "fixtures/c/repo/m.py", "fixtures/c/repo/n.py"],
+        markers=["fixtures/a/repo/pyproject.toml", "fixtures/b/repo/setup.cfg", "fixtures/c/repo/package.json"],
+    )
+    assert groups(answer(d)) == [
+        ("fixtures/a/repo", ["fixtures/a/repo/lone.py", "fixtures/a/repo/x.py", "fixtures/a/repo/z.py"]),
+        ("fixtures/b/repo", ["fixtures/b/repo/lone.py", "fixtures/b/repo/y.py"]),
+        ("fixtures/c/repo", ["fixtures/c/repo/m.py", "fixtures/c/repo/n.py"]),
+    ]
+    assert len(answer(d)["links"]) == 1
+
+
+def test_csproj_marks_a_project():
+    d = project_doc([], files=["src/Api/A.cs", "src/Web/B.cs"], markers=["src/Api/Api.csproj", "src/Web/Web.csproj"])
+    assert [n for n, _ in groups(answer(d))] == ["src/Api", "src/Web"]
+
+
+# --- 022: names ----------------------------------------------------------------------------------------------
+
+
+def test_majority_folder_names():
+    names = queries._component_names
+    agents = [f"backend/src/graphora/agents/{i}.py" for i in range(10)] + [f"backend/src/graphora/verify/{i}.py" for i in range(4)]
+    assert names([agents]) == ["backend/src/graphora/agents"]
+    even = ["backend/src/graphora/api/a.py", "backend/src/graphora/api/b.py", "backend/src/graphora/store/c.py", "backend/src/graphora/store/d.py"]
+    assert names([even]) == ["backend/src/graphora"]
+    deep = ["svc/a/b/c/1.py", "svc/a/b/c/2.py", "svc/a/b/c/3.py", "svc/x.py"]
+    assert names([deep]) == ["svc/a/b/c"]
