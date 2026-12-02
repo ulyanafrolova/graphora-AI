@@ -33,6 +33,25 @@ export function paletteColor(index: number): string {
   return index > 0 ? (PALETTE[(index - 1) % PALETTE.length] ?? COLOR.muted) : COLOR.muted;
 }
 
+// where the dots of a component circle sit, in a 100 × 100 box: they stand for its files, not one dot per file
+const DOTS = [
+  [38, 34],
+  [62, 36],
+  [30, 56],
+  [70, 58],
+  [50, 50],
+  [48, 70],
+];
+
+/** The picture inside a component circle: up to six dots in its colour. */
+export function dotsImage(color: number, files: number): string {
+  const fill = paletteColor(color);
+  const dots = DOTS.slice(0, Math.min(DOTS.length, Math.max(files, 1)))
+    .map(([x, y]) => `<circle cx="${x}" cy="${y}" r="4.5" fill="${fill}"/>`)
+    .join("");
+  return `data:image/svg+xml;utf8,${encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100">${dots}</svg>`)}`;
+}
+
 export const STYLE: StylesheetJson = [
   {
     selector: "node",
@@ -52,18 +71,27 @@ export const STYLE: StylesheetJson = [
     selector: "node.component",
     style: {
       shape: "ellipse",
-      width: "mapData(deps, 0, 400, 46, 150)",
-      height: "mapData(deps, 0, 400, 46, 150)",
+      width: "data(size)",
+      height: "data(size)",
       label: "data(caption)",
       "text-wrap": "wrap",
+      "text-margin-y": 8,
       "font-size": 15,
       "font-weight": "bold",
       "font-family": "-apple-system, Inter, sans-serif",
+      "background-image": "data(dots)",
+      "background-fit": "contain",
     },
   },
   {
     selector: "node.expanded",
-    style: { shape: "round-rectangle", "border-style": "dashed", "text-valign": "top", "text-margin-y": -6 },
+    style: {
+      shape: "round-rectangle",
+      "border-style": "dashed",
+      "text-valign": "top",
+      "text-margin-y": -6,
+      "background-image": "none",
+    },
   },
   {
     selector: "node.file",

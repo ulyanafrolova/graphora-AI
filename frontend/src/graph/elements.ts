@@ -2,6 +2,7 @@
 import type { ElementDefinition } from "cytoscape";
 
 import { componentLabels } from "./names";
+import { dotsImage } from "./style";
 
 import type { Answer, Component, GraphDocument } from "@/api/types";
 import type { Hidden, Level } from "@/state/route";
@@ -57,6 +58,7 @@ const classes = (...names: (string | false)[]) => names.filter(Boolean).join(" "
 export function toElements(input: ElementsInput): ElementDefinition[] {
   const comps = input.components.components ?? [];
   const names = componentLabels(comps.map((c) => c.name));
+  const largest = Math.max(1, ...comps.map((c) => c.file_count));
   const where = new Map<string, number>();
   comps.forEach((c, i) => c.files.forEach((f) => where.set(f, i)));
   const loop = new Map<string, number>();
@@ -100,7 +102,8 @@ export function toElements(input: ElementsInput): ElementDefinition[] {
         count: c.file_count,
         color: i + 1,
         kind: "component",
-        deps: (input.components.links ?? []).filter((l) => l.target === c.id).reduce((n, l) => n + l.imports, 0),
+        size: Math.round(48 + 100 * Math.sqrt(c.file_count / largest)),
+        ...(expanded ? {} : { dots: dotsImage(i + 1, c.file_count) }),
         ...impacted,
       },
       classes(

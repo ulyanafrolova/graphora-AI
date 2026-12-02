@@ -79,13 +79,23 @@ test("system level: components and component links", () => {
   const els = toElements(base);
   expect(ids(els, "nodes")).toEqual(["component:1", "component:2"]);
   const nodes = els.filter((e) => !("source" in e.data));
-  expect(nodes[0]?.data).toMatchObject({ label: "a", count: 2, color: 1 });
+  expect(nodes[0]?.data).toMatchObject({ label: "a", count: 2, color: 1, size: 148 });
+  expect(String(nodes[0]?.data.dots)).toMatch(/^data:image\/svg\+xml/);
   expect(nodes[0]?.classes).toContain("cycle");
   const edges = els.filter((e) => "source" in e.data);
   expect(edges.map((e) => [e.data.source, e.data.target, e.data.imports, e.classes])).toEqual([
     ["component:1", "component:2", 3, "link heuristic"],
     ["component:2", "component:1", 1, "link cycle"],
   ]);
+});
+
+test("system level: circles grow with the square root of the file count", () => {
+  const big = { ...COMPONENTS.components?.[1], file_count: 8 };
+  const els = toElements({
+    ...base,
+    components: { ...COMPONENTS, components: [COMPONENTS.components?.[0], big] } as Answer,
+  });
+  expect(els.filter((e) => !("source" in e.data)).map((e) => e.data.size)).toEqual([98, 148]);
 });
 
 test("component level: one component expanded, the others collapsed", () => {

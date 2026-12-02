@@ -70,15 +70,26 @@ export function placeAndLayout(cy: Core, elements: ElementDefinition[], onDone: 
     finish();
     return;
   }
+  const system = cy.nodes(":parent").empty() && leaves.not(".component").empty();
+  if (system && cy.edges().empty()) {
+    // fcose packs unlinked nodes into a tight grid; a ring leaves room for the names
+    const ring = Math.max(200, (leaves.length * 230) / (2 * Math.PI));
+    leaves.forEach((n, i) => {
+      const angle = (2 * Math.PI * i) / leaves.length - Math.PI / 2;
+      n.position({ x: ring * Math.cos(angle), y: ring * Math.sin(angle) });
+    });
+    finish();
+    return;
+  }
   cy.nodes().boundingBox(); // label sizes are measured lazily; fcose needs them to keep nodes apart
   const layout = cy.layout({
     name: "fcose",
     randomize: false,
     animate: false,
     quality: "default",
-    nodeRepulsion: 9000,
-    idealEdgeLength: 120,
-    nodeSeparation: 90,
+    nodeRepulsion: system ? 20000 : 9000,
+    idealEdgeLength: system ? 220 : 120,
+    nodeSeparation: system ? 140 : 90,
     packComponents: true,
     nodeDimensionsIncludeLabels: true,
   } as LayoutOptions);
