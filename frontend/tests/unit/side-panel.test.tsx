@@ -5,6 +5,7 @@ import { expect, test, vi } from "vitest";
 import type { Answer, Files, Item } from "@/api/types";
 import { ComponentPanel } from "@/graph/ComponentPanel";
 import { FilePanel } from "@/graph/FilePanel";
+import { missingLinks } from "@/graph/names";
 
 const item = (node: string, more: Partial<Item> = {}): Item => ({
   node,
@@ -23,14 +24,15 @@ const COMPONENTS = {
       files: ["file:auth/service.py", "file:auth/tokens.py"],
       file_count: 2,
       has_cycle: true,
+      unresolved: 142,
     },
     { id: "component:2", name: "users", files: ["file:users/models.py"], file_count: 1, has_cycle: false },
     { id: "component:3", name: "api", files: ["file:api/routes.py"], file_count: 1, has_cycle: false },
   ],
   links: [
-    { source: "component:1", target: "component:2", imports: 2, heuristic: 0, in_cycle: true },
-    { source: "component:2", target: "component:1", imports: 1, heuristic: 0, in_cycle: true },
-    { source: "component:3", target: "component:1", imports: 4, heuristic: 1, in_cycle: false },
+    { source: "component:1", target: "component:2", imports: 2, heuristic: 0, http: 0, in_cycle: true },
+    { source: "component:2", target: "component:1", imports: 1, heuristic: 0, http: 0, in_cycle: true },
+    { source: "component:3", target: "component:1", imports: 4, heuristic: 1, http: 0, in_cycle: false },
   ],
 } as unknown as Answer;
 const KEY_FILES = {
@@ -83,10 +85,28 @@ test("component panel", async () => {
   const keys = screen.getAllByTestId("key-file").map((li) => li.textContent);
   expect(keys).toEqual(["auth/service.pyin 7", "auth/tokens.pyin 2"]);
   expect(screen.getByText("Cycle with users (2 edges)")).toBeInTheDocument();
+  expect(within(screen.getByTestId("coverage")).getByText(missingLinks(142) ?? "")).toBeInTheDocument();
+  expect(screen.getAllByText(/not resolved/)).toHaveLength(1);
   await userEvent.click(screen.getByRole("button", { name: "Expand component" }));
   await userEvent.click(screen.getByRole("button", { name: "Ask about auth" }));
   expect(expand).toHaveBeenCalledOnce();
   expect(ask).toHaveBeenCalledWith("Explain the auth component");
+});
+
+test("an open component has no expand button", () => {
+  render(
+    <ComponentPanel
+      component={COMPONENTS.components?.[0] ?? null}
+      components={COMPONENTS}
+      keyFiles={KEY_FILES}
+      cycles={CYCLES}
+      files={FILES}
+      onAsk={vi.fn()}
+      onSelect={vi.fn()}
+    />,
+  );
+  expect(screen.queryByRole("button", { name: "Expand component" })).toBeNull();
+  expect(screen.getByRole("button", { name: "Ask about auth" })).toBeInTheDocument();
 });
 
 test("file panel", async () => {

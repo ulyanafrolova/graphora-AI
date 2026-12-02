@@ -1,9 +1,11 @@
-import type { Core } from "cytoscape";
+import type { Core, NodeSingular } from "cytoscape";
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 
 import { download, Minimap } from "./Minimap";
-import { createGraph, placeAndLayout, WEBGL_FROM } from "./cy";
+import { createGraph, placeAndLayout, refit, WEBGL_FROM } from "./cy";
 import { toElements } from "./elements";
+import { missingLinks } from "./names";
+import { COLOR } from "./style";
 
 import type { Answer, GraphDocument } from "@/api/types";
 import { Legend } from "@/shell/Legend";
@@ -20,6 +22,19 @@ export interface GraphViewProps {
   search?: React.ReactNode;
 }
 
+/** The node, its neighbours and their links stand out; everything else fades. null clears the focus. */
+function focus(g: Core, node: NodeSingular | null): void {
+  g.batch(() => {
+    g.elements().removeClass("focus faded");
+    if (node === null || node.empty() || node.data("kind") === "cluster") return;
+    const hood = node.closedNeighborhood();
+    hood.addClass("focus");
+    g.elements().not(hood).addClass("faded");
+  });
+}
+
+const MINIMAP_BELOW = 0.45; // the zoom that fits the whole graph: below it the graph is too big to see at once
+
 const LEVEL_LABELS: [Level, string][] = [
   ["system", "System"],
   ["component", "Component"],
@@ -32,8 +47,14 @@ export function GraphView({ route, graph, components, impact, cycles, hot, onCha
   const [instance, setInstance] = useState<Core | null>(null);
   const [ready, setReady] = useState(false);
   const [counts, setCounts] = useState([0, 0]);
+  const [fitZoom, setFitZoom] = useState(1);
   const comps = components.components ?? [];
   const component = comps.find((c) => c.id === route.component) ?? null;
+  // the Component tab opens the open component, else the selected one or the one holding the selected file
+  const openable =
+    component ??
+    comps.find((c) => c.id === route.node || (route.node !== null && c.files.includes(route.node))) ??
+    null;
   const level: Level = route.level === "component" && component === null ? "system" : route.level;
 
   const elements = useMemo(
@@ -53,9 +74,22 @@ export function GraphView({ route, graph, components, impact, cycles, hot, onCha
   );
   const structure = useMemo(() => elements.map((e) => e.data.id).join("|"), [elements]);
   const webgl = level === "file" && (components.components?.reduce((n, c) => n + c.file_count, 0) ?? 0) > WEBGL_FROM;
-  const handlers = useRef({ onChange, level });
+  const view = useRef<HTMLElement>(null);
+  const [full, setFull] = useState(false);
+  useEffect(() => {
+    const changed = () => setFull(document.fullscreenElement === view.current);
+    document.addEventListener("fullscreenchange", changed);
+    return () => document.removeEventListener("fullscreenchange", changed);
+  }, []);
+  const toggleFull = () => {
+    if (document.fullscreenElement) void document.exitFullscreen();
+    else void view.current?.requestFullscreen();
+  };
+  // the selection keeps its neighbourhood in focus, except in impact mode, which paints its own
+  const focused = route.impact ? null : route.node;
+  const handlers = useRef({ onChange, level, focused });
   useLayoutEffect(() => {
-    handlers.current = { onChange, level };
+    handlers.current = { onChange, level, focused };
   });
 
   useEffect(() => {
@@ -63,15 +97,29 @@ export function GraphView({ route, graph, components, impact, cycles, hot, onCha
     const g = createGraph(box.current, webgl);
     cy.current = g;
     setInstance(g);
-    const resize = new ResizeObserver(() => g.resize());
+    // a new canvas size (window, side panel, full screen) fits the graph again instead of leaving it off-centre
+    let frame = 0;
+    let last = { w: box.current.clientWidth, h: box.current.clientHeight };
+    const resize = new ResizeObserver(() => {
+      cancelAnimationFrame(frame);
+      frame = requestAnimationFrame(() => {
+        const el = box.current;
+        if (el === null || (el.clientWidth === last.w && el.clientHeight === last.h)) return;
+        last = { w: el.clientWidth, h: el.clientHeight };
+        g.resize();
+        refit(g);
+      });
+    });
     resize.observe(box.current);
     g.on("tap", "node", (event) => {
       const id = event.target.id() as string;
       const kind = event.target.data("kind") as string;
       const { onChange: change, level: current } = handlers.current;
       if (kind === "component") {
-        if (current === "component" && event.target.isParent()) return;
         change(current === "system" ? { node: id } : { level: "component", component: id, node: null });
+      } else if (kind === "cluster") {
+        const component = event.target.data("component") as string | undefined;
+        if (component !== undefined) change({ node: component });
       } else {
         change({ node: id });
       }
@@ -79,7 +127,33 @@ export function GraphView({ route, graph, components, impact, cycles, hot, onCha
     g.on("tap", (event) => {
       if (event.target === g) handlers.current.onChange({ node: null, impact: false });
     });
+    // a double click opens the component under the pointer wherever it is drawn collapsed or as a cluster
+    g.on("dbltap", "node", (event) => {
+      const target = event.target as NodeSingular;
+      const kind = target.data("kind") as string;
+      const cluster = kind === "file" ? target.parent().filter(".cluster") : null;
+      const component =
+        kind === "component"
+          ? target.id()
+          : kind === "cluster"
+            ? (target.data("component") as string | undefined)
+            : (cluster?.data("component") as string | undefined);
+      if (component === undefined) return;
+      handlers.current.onChange({
+        level: "component",
+        component,
+        node: kind === "file" ? target.id() : null,
+        impact: false,
+      });
+    });
+    const selection = () => {
+      const id = handlers.current.focused;
+      return id === null ? null : g.getElementById(id);
+    };
+    g.on("mouseover", "node", (event) => focus(g, event.target as NodeSingular));
+    g.on("mouseout", "node", () => focus(g, selection()));
     return () => {
+      cancelAnimationFrame(frame);
       resize.disconnect();
       g.destroy();
       cy.current = null;
@@ -90,10 +164,16 @@ export function GraphView({ route, graph, components, impact, cycles, hot, onCha
     const g = cy.current;
     if (g === null) return;
     setReady(false);
-    placeAndLayout(g, elements, () => {
-      setCounts([g.nodes().length, g.edges().length]);
-      setReady(true);
-    });
+    placeAndLayout(
+      g,
+      elements,
+      () => {
+        setCounts([g.nodes().length, g.edges().length]);
+        setFitZoom(g.zoom());
+        setReady(true);
+      },
+      level === "file",
+    );
     // classes are refreshed below; the layout runs only when the set of elements changes
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [structure]);
@@ -107,13 +187,15 @@ export function GraphView({ route, graph, components, impact, cycles, hot, onCha
         el.classes(e.classes ?? "");
         if (el.isNode() && e.data.caption !== undefined)
           el.data({ impacted: e.data.impacted, caption: e.data.caption });
+        if (el.isNode() && e.data.major !== undefined) el.data({ major: e.data.major });
       }
     }
-  }, [elements]);
+    focus(g, focused === null ? null : g.getElementById(focused));
+  }, [elements, focused, ready]);
 
   const shown = component === null ? 0 : component.files.length;
   return (
-    <section className="graph-view">
+    <section className="graph-view" ref={view}>
       <div className="toolbar">
         {search}
         <div className="tabs" role="tablist">
@@ -123,8 +205,18 @@ export function GraphView({ route, graph, components, impact, cycles, hot, onCha
               type="button"
               role="tab"
               aria-selected={level === value}
-              disabled={value === "component" && component === null}
-              onClick={() => onChange({ level: value })}
+              disabled={value === "component" && openable === null}
+              onClick={() =>
+                onChange(
+                  value === "component" && openable !== null
+                    ? {
+                        level: value,
+                        component: openable.id,
+                        node: route.node === openable.id ? null : route.node,
+                      }
+                    : { level: value },
+                )
+              }
             >
               {label}
             </button>
@@ -143,19 +235,30 @@ export function GraphView({ route, graph, components, impact, cycles, hot, onCha
           </label>
         ))}
       </div>
-      <div
-        className="canvas"
-        ref={box}
-        data-ready={ready ? "true" : "false"}
-        data-nodes={counts[0]}
-        data-edges={counts[1]}
-        data-testid="graph"
-      />
+      <div className="canvas-wrap">
+        <div
+          className="canvas"
+          ref={box}
+          data-ready={ready ? "true" : "false"}
+          data-nodes={counts[0]}
+          data-edges={counts[1]}
+          data-testid="graph"
+        />
+        {level === "component" && missingLinks(component?.unresolved) !== null && (
+          <p className="graph-note" role="status">
+            {missingLinks(component?.unresolved)}
+          </p>
+        )}
+        {/* over the canvas it would hide part of a small graph, which fits the view anyway */}
+        {fitZoom < MINIMAP_BELOW && <Minimap cy={instance} ready={ready} />}
+      </div>
       <div className="graph-tools">
-        <Minimap cy={instance} ready={ready} />
+        <button type="button" aria-pressed={full} onClick={toggleFull}>
+          {full ? "Exit full screen" : "Full screen"}
+        </button>
         <button
           type="button"
-          onClick={() => cy.current && download("graph.png", cy.current.png({ full: true, bg: "#0b0e14" }))}
+          onClick={() => cy.current && download("graph.png", cy.current.png({ full: true, bg: COLOR.bg }))}
         >
           Export PNG
         </button>
@@ -166,7 +269,7 @@ export function GraphView({ route, graph, components, impact, cycles, hot, onCha
             if (g)
               download(
                 "graph.svg",
-                `data:image/svg+xml;charset=utf-8,${encodeURIComponent(g.svg({ full: true, bg: "#0b0e14" }))}`,
+                `data:image/svg+xml;charset=utf-8,${encodeURIComponent(g.svg({ full: true, bg: COLOR.bg }))}`,
               );
           }}
         >

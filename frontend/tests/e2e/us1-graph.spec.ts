@@ -52,3 +52,59 @@ test("file level shows externals, hide external removes them", async ({ page, re
   await expect(page.getByLabel("Hide external")).toBeChecked();
   await expect.poll(() => nodesWith(page, "external")).toEqual([]);
 });
+
+/// <reference lib="dom" />
+test("a double click opens a component from the system and the file level", async ({ page, request }) => {
+  const snap = await snapshotOf(request, "py-cycles");
+  const center = (id: string) =>
+    page.evaluate((id) => {
+      const box = document.querySelector("[data-testid=graph]") as HTMLElement & {
+        cy: { getElementById(id: string): { renderedPosition(): { x: number; y: number } } };
+      };
+      const p = box.cy.getElementById(id).renderedPosition();
+      const r = box.getBoundingClientRect();
+      return { x: r.left + p.x, y: r.top + p.y };
+    }, id);
+  for (const [level, node] of [
+    ["system", "component:2"],
+    ["file", "cluster:component:2"],
+  ] as const) {
+    await page.goto(at("py-cycles", snap, "graph", `level=${level}`));
+    await graphReady(page);
+    const { x, y } = await center(node);
+    await page.mouse.dblclick(x, y);
+    await expect(page).toHaveURL(/level=component&component=component%3A2/);
+  }
+});
+
+test("the Component tab opens the selected component or the component of the selected file", async ({
+  page,
+  request,
+}) => {
+  const snap = await snapshotOf(request, "py-cycles");
+  await page.goto(at("py-cycles", snap, "graph", "node=component%3A2"));
+  await graphReady(page);
+  await page.getByRole("tab", { name: "Component" }).click();
+  await expect(page).toHaveURL(/level=component&component=component%3A2/);
+  await page.goto(at("py-cycles", snap, "graph", "level=file&node=file%3Aloop%2Fa.py"));
+  await graphReady(page);
+  await page.getByRole("tab", { name: "Component" }).click();
+  await expect(page).toHaveURL(/level=component&component=component%3A1&node=file%3Aloop%2Fa.py/);
+});
+
+test("an open component keeps its links quiet until a file is selected", async ({ page, request }) => {
+  const snap = await snapshotOf(request, "py-cycles");
+  await page.goto(at("py-cycles", snap, "graph", "level=component&component=component%3A1&node=file%3Aloop%2Fa.py"));
+  await graphReady(page);
+  const links = await page.evaluate(() => {
+    const box = document.querySelector("[data-testid=graph]") as HTMLElement & {
+      cy: { edges(): { map<T>(f: (e: { id(): string; classes(): string[] }) => T): T[] } };
+    };
+    return box.cy.edges().map((e) => [e.id(), e.classes()] as const);
+  });
+  const touching = links.filter(([id]) => id.includes("file:loop/a.py"));
+  const other = links.filter(([id]) => !id.includes("file:loop/a.py") && !id.startsWith("component:"));
+  expect(touching.length).toBeGreaterThan(0);
+  for (const [, cls] of touching) expect(cls).toContain("focus");
+  for (const [, cls] of other) expect(cls).toEqual(expect.arrayContaining(["quiet", "faded"]));
+});
