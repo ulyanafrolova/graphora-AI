@@ -74,7 +74,7 @@ flowchart LR
         ingest["ingest/<br/>fetch, safe extract,<br/>walk + skip rules, limits"]
         detect["detect/<br/>language by extension<br/>and marker files"]
         adapters["adapters/<br/>Tree-sitter: imports,<br/>definitions, exports"]
-        resolve["resolve/<br/>Python packages, src layout<br/>TS/JS index, tsconfig, workspaces<br/>C# namespace index, .csproj"]
+        resolve["resolve/<br/>Python projects, source roots<br/>TS/JS index, tsconfig, workspaces<br/>C# namespace index, .csproj"]
         build["graph/build<br/>nodes, edges, provenance,<br/>coverage, sorted output"]
         ingest --> detect --> adapters --> resolve --> build
     end
@@ -111,7 +111,7 @@ graph.
 | `ingest/` | Source resolution (`source.py`), GitHub archive download (`github.py`, `fetch.py`), safe ZIP extraction (`archive.py`), file walk and skip rules (`walk.py`), snapshot id (`snapshot.py`) |
 | `detect/` | Language and status per file: `analyzed`, `detected_only`, `not_code` |
 | `adapters/` | Tree-sitter extractors for Python, JS/TS and C#: import sites, definitions, exports, line and column; `.csproj` files read as XML data (`msbuild/`) |
-| `resolve/` | Import target resolution; never guesses — an unknown target becomes an `unresolved` node |
+| `resolve/` | Import target resolution; never guesses — an unknown target becomes an `unresolved` node. Python imports are looked up per project: a folder with `pyproject.toml`, `setup.cfg` or `setup.py` has its own roots (`src/`, packaging settings) and local dependencies (`resolve/pyprojects.py`, 020); a module only another project defines is `other_project`, and a package found next to a file without a project is `heuristic` (`nearest_root`) |
 | `graph/` | Model, build, canonical serialization, loading and all queries |
 | `store/` | PostgreSQL store: analyses, deduplicated file blobs |
 | `api/` | FastAPI router, read-only |

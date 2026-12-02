@@ -60,6 +60,12 @@ History (feature 014) is read by default: a local git folder from its `.git`, a 
 and trees of the year before the commit (no file contents, no git binary). ZIP sources and folders without `.git`
 have none; hotspots then say "history not available" with the reason.
 
+Python imports (feature 020) resolve per project: a folder with `pyproject.toml`, `setup.cfg` or `setup.py` is a
+project (read as data, `setup.py` never run); its roots are packaging-setting folders, `src/`, then the folder. A
+module only another project defines is unresolved `other_project` unless declared as a local dependency (`file:`
+path, uv path or workspace, poetry path); a package found in an ancestor folder of a file below its project is
+`heuristic` `nearest_root`.
+
 Analysis store and HTTP API (from feature 005). Store tests are marked `db` and need PostgreSQL:
 
 ```
