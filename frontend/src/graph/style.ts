@@ -29,6 +29,11 @@ export const COLOR = {
   selected: "#a371f7",
 };
 
+function dotImage(color: number): string {
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="8" height="8" viewBox="0 0 8 8"><circle cx="4" cy="4" r="4" fill="${paletteColor(color)}"/></svg>`;
+  return `data:image/svg+xml;utf8,${encodeURIComponent(svg)}`;
+}
+
 export function paletteColor(index: number): string {
   return index > 0 ? (PALETTE[(index - 1) % PALETTE.length] ?? COLOR.muted) : COLOR.muted;
 }
@@ -83,16 +88,30 @@ export const STYLE: StylesheetJson = [
       "background-fit": "contain",
     },
   },
+  // a file of an open component: a pill with a dot of its component's colour before the name
   {
     selector: "node.file",
     style: {
       shape: "round-rectangle",
       width: "label",
-      height: 26,
-      padding: "6px",
+      height: 30,
+      padding: "14px",
       "text-valign": "center",
       "text-margin-y": 0,
+      "text-margin-x": 4,
+      "font-family": "-apple-system, Inter, sans-serif",
+      "font-size": 14,
+      "border-width": 1,
+      "border-opacity": 0.7,
+      "background-position-x": "9px",
+      "background-width": "8px",
+      "background-height": "8px",
+      "background-clip": "none",
     },
+  },
+  {
+    selector: "node.file.selected",
+    style: { "font-size": 18, "font-weight": "bold", height: 40, "border-width": 2 },
   },
   {
     selector: "node.external",
@@ -110,7 +129,7 @@ export const STYLE: StylesheetJson = [
   // the components around an open one: small dashed circles, the files in the middle matter here
   {
     selector: "node.neighbour",
-    style: { width: 64, height: 64, "border-style": "dashed", "font-size": 13, "text-margin-y": 6 },
+    style: { width: 64, height: 64, "border-style": "dashed", "font-size": 15, "text-margin-y": 6 },
   },
   { selector: "node.selected", style: { "border-color": COLOR.selected, "border-width": 4 } },
   { selector: "node.impacted", style: { "border-color": COLOR.impact, "border-width": 3 } },
@@ -173,6 +192,8 @@ for (let i = 1; i <= PALETTE.length; i++) {
     style: { "background-color": paletteColor(i), "background-opacity": 0.12, "border-color": paletteColor(i) },
   });
 }
+for (let i = 1; i <= PALETTE.length; i++)
+  STYLE.push({ selector: `node.file[color = ${i}]`, style: { "background-image": dotImage(i) } });
 STYLE.push({
   selector: "node.hotspot",
   style: {
@@ -218,6 +239,7 @@ STYLE.push(
       height: "data(size)",
       padding: "0px",
       "border-width": 0,
+      "background-image": "none",
       "background-opacity": 0.95,
       label: "data(label)",
       "text-valign": "bottom",
