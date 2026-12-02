@@ -94,10 +94,9 @@ them are in one area (`backend/src/graphora/agents`), the name is that area.
   `setup.py`, `package.json` or a `*.csproj` file (any file listed in the snapshot's coverage). Every file belongs to
   the nearest project that contains it.
 - **FR-002**: A file MUST be a test file when a folder on its path is named `test`, `tests` or `__tests__` or ends
-  in `.Tests`, or its name matches `test_*.py`, `*_test.py`, `*.test.*` or `*.spec.*`.
+  in `.Tests`, or its name matches `test_*.py`, `*_test.*`, `*.test.*` or `*.spec.*`.
 - **FR-003**: The test files of a project MUST form one component, and no other component may hold test files. It
-  is named after the common folder of the test files when that lies below the project folder, else
-  `<project>/tests` (`tests` for the top project).
+  is named `<project>/tests` (`tests` for the top project), whatever folders the test files are in.
 - **FR-004**: Communities MUST be found per project over its non-test files, with the same algorithm and fixed seed
   as today. Unlinked non-test files MUST join a community of their own project whose folder holds them, else a
   component per project and first folder below the project.

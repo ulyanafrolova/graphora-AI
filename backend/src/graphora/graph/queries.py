@@ -675,7 +675,7 @@ def _is_test(path: str) -> bool:
     *folders, name = path.split("/")
     if any(f in _TEST_FOLDERS or f.endswith(".Tests") for f in folders):
         return True
-    return (name.startswith("test_") and name.endswith(".py")) or name.endswith("_test.py") or ".test." in name or ".spec." in name
+    return (name.startswith("test_") and name.endswith(".py")) or any(m in name for m in ("_test.", ".test.", ".spec."))
 
 
 def _projects(ix: GraphIndex) -> list[str]:

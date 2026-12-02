@@ -190,7 +190,7 @@ def test_tests_are_their_own_component_per_project():
 
 def test_is_test():
     for p in ["tests/a.py", "x/test/b.py", "a/__tests__/c.ts", "a/x_test.py", "a/test_x.py", "a/x.test.ts", "a/x.spec.tsx",
-              "src/App.Tests/A.cs"]:
+              "src/App.Tests/A.cs", "a/x_test.go"]:
         assert queries._is_test(p), p
     for p in ["src/testing.py", "contest.py", "latest/a.py", "a/attest.ts", "src/Tests.cs"]:
         assert not queries._is_test(p), p
