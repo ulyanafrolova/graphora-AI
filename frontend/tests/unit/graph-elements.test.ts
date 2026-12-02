@@ -272,3 +272,11 @@ test("a component with unresolved imports says its links may be missing", () => 
   expect(missingLinks(1)).toBe("1 import not resolved · links may be missing");
   expect(missingLinks(142)).toBe("142 imports not resolved · links may be missing");
 });
+
+test("component level: links between files are quiet until a file is in focus, links between components are not", () => {
+  const els = toElements({ ...base, level: "component", component: "component:1" });
+  const cls = (id: string) => els.find((e) => e.data.id === id)?.classes ?? "";
+  expect(cls("file:a/x.py->file:a/y.py")).toContain("quiet");
+  expect(cls("file:a/x.py->component:2")).toContain("quiet");
+  expect(toElements(base).filter((e) => "source" in e.data).every((e) => !String(e.classes).includes("quiet"))).toBe(true);
+});
