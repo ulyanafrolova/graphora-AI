@@ -188,9 +188,11 @@ project file. The rule changes what counts as a fact, so it needs a deliberate d
   inside a project, a nested project, a relative import that would leave its project, a project naming its
   source folder in its packaging settings, an import across projects with and without a declared local dependency
   (FR-007), and a folder without a project file holding its own package (FR-008).
-- **FR-014**: Existing fixtures' hand-written `expected.json` files MUST stay unchanged, except edges that FR-008
-  turns from unresolved into `heuristic` `nearest_root` (`mixed-fullstack`: `backend/app/api.py:10`
-  `from app import models`, a subproject package the file sits next to). Each such change is made by hand.
+- **FR-014**: Existing fixtures' hand-written `expected.json` and `queries.json` files MUST stay unchanged, except
+  where a project file they already contain now decides the roots. `mixed-fullstack` has `backend/pyproject.toml`,
+  so `backend/app/api.py:10` `from app import models` becomes `resolved`, and `:3` `from backend.app import models`
+  becomes unresolved `not_found`, since no root of the `backend` project holds `backend.app`. Each such change is
+  made by hand.
 
 ### Key Entities
 
