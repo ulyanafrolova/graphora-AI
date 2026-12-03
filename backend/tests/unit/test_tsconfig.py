@@ -141,3 +141,76 @@ def test_broken_extends_target_skipped_and_reported():
     )
     assert configs.invalid == ("bad.json",)  # before any lookup: build() reads it first
     assert configs.for_file("a.ts").base_url == "g"
+
+
+# --- references (021) -----------------------------------------------------------------------
+
+
+def _vite(extra=None):
+    files = {
+        "web/tsconfig.json": json.dumps(
+            {"files": [], "references": [{"path": "./tsconfig.app.json"}, {"path": "./tsconfig.node.json"}]}
+        ),
+        "web/tsconfig.app.json": json.dumps(
+            {"compilerOptions": {"paths": {"@/*": ["./src/*"]}}, "include": ["src", "tests/unit"], "exclude": ["src/legacy"]}
+        ),
+        "web/tsconfig.node.json": json.dumps({"compilerOptions": {"strict": True}, "include": ["vite.config.ts", "*.config.js"]}),
+    }
+    files.update(extra or {})
+    return _configs(files)
+
+
+def test_referenced_config_covering_the_file_applies():
+    configs = _vite()
+    assert configs.for_file("web/src/graph/a.ts").paths == (("@/*", ("web/src/*",)),)
+    assert configs.for_file("web/tests/unit/b.test.ts").paths == (("@/*", ("web/src/*",)),)
+    assert configs.for_file("web/vite.config.ts").paths == ()
+    assert configs.for_file("web/eslint.config.js").paths == ()
+
+
+def test_excluded_and_uncovered_files_keep_the_nearest_config():
+    configs = _vite()
+    assert configs.for_file("web/src/legacy/old.ts").paths == ()
+    assert configs.for_file("web/other/x.ts").paths == ()
+
+
+def test_folder_reference_and_first_match_wins():
+    configs = _configs(
+        {
+            "tsconfig.json": json.dumps({"files": [], "references": [{"path": "./packages/ui"}, {"path": "./all.json"}]}),
+            "packages/ui/tsconfig.json": json.dumps({"compilerOptions": {"paths": {"#ui/*": ["./lib/*"]}}}),
+            "all.json": json.dumps({"compilerOptions": {"paths": {"~/*": ["./*"]}}, "include": ["**/*.ts"]}),
+        }
+    )
+    assert configs.for_file("packages/ui/lib/a.ts").paths == (("#ui/*", ("packages/ui/lib/*",)),)
+    assert configs.for_file("app/b.ts").paths == (("~/*", ("*",)),)
+    assert configs.for_file("app/c.js").paths == ()
+
+
+def test_glob_patterns():
+    configs = _configs(
+        {
+            "tsconfig.json": json.dumps({"references": [{"path": "./a.json"}]}),
+            "a.json": json.dumps({"compilerOptions": {"baseUrl": "x"}, "include": ["src/**/*.ts", "m?.ts"], "files": ["one.js"]}),
+        }
+    )
+    assert configs.for_file("src/a/b/c.ts").base_url == "x"
+    assert configs.for_file("src/c.ts").base_url == "x"
+    assert configs.for_file("m1.ts").base_url == "x"
+    assert configs.for_file("one.js").base_url == "x"
+    assert configs.for_file("src/c.tsx").base_url is None
+    assert configs.for_file("m12.ts").base_url is None
+
+
+def test_broken_or_outside_references_skipped_and_reported():
+    configs = _configs(
+        {
+            "tsconfig.json": json.dumps(
+                {"references": [{"path": "./bad.json"}, {"path": "../out.json"}, {"path": "./missing.json"}, "x", {"path": "./ok.json"}]}
+            ),
+            "bad.json": "{ nope",
+            "ok.json": json.dumps({"compilerOptions": {"baseUrl": "ok"}}),
+        }
+    )
+    assert configs.invalid == ("bad.json",)
+    assert configs.for_file("a.ts").base_url == "ok"
