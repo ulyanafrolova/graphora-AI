@@ -232,6 +232,13 @@ test("links inside a cycle group are marked", () => {
   expect(inside.find((e) => e.data.id === "file:a/y.py->file:a/x.py")?.classes).toBe("link quiet cycle");
 });
 
+test("system level: a link says how many imports it stands for when it is in focus", () => {
+  const els = toElements({ ...base, level: "system" });
+  const links = els.filter((e) => e.data.source !== undefined).map((e) => e.data.hover);
+  expect(links.length).toBeGreaterThan(0);
+  expect(links.every((h) => typeof h === "string" && /^(cycle · )?\d+ imports?$/.test(h))).toBe(true);
+});
+
 test("component names on the graph keep the folder that tells them apart", () => {
   expect(
     componentLabels([
