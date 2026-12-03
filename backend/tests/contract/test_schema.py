@@ -173,7 +173,7 @@ def test_unresolved_without_ecosystem_rejected(ts_doc, validator):
     assert not validator.is_valid(bad)
 
 
-@pytest.mark.parametrize("version", [1, 2, 3, 4, 5, 6, 7, 8])
+@pytest.mark.parametrize("version", [1, 2, 3, 4, 5, 6, 7, 8, 9])
 def test_old_schema_version_rejected(doc, validator, version):
     bad = copy.deepcopy(doc)
     bad["schema_version"] = version
@@ -411,7 +411,7 @@ def http_doc():
 
 
 def test_http_document_valid(http_doc, validator):
-    assert http_doc["schema_version"] == 9
+    assert http_doc["schema_version"] == 10
     validator.validate(http_doc)
     heuristic = _edge(http_doc, "http_call", "heuristic")
     assert heuristic["route_line"] == 8 and heuristic["reason"] == "http_route"
@@ -486,4 +486,32 @@ def test_history_rules(doc, validator, changes):
 def test_history_required(doc, validator):
     bad = copy.deepcopy(doc)
     del bad["history"]
+    assert not validator.is_valid(bad)
+
+
+# --- 020 Python source roots (schema v10) ------------------------------------------------------------------
+
+
+def test_python_source_root_reasons_accepted(doc, validator):
+    ok = copy.deepcopy(doc)
+    ok["edges"][0].update(confidence="heuristic", reason="nearest_root")
+    validator.validate(ok)
+    other = copy.deepcopy(doc)
+    other["nodes"].append({"id": "unresolved:python:billing", "kind": "unresolved", "reference": "billing", "ecosystem": "python"})
+    other["edges"][0].update(target="unresolved:python:billing", confidence="unresolved", reason="other_project")
+    validator.validate(other)
+
+
+@pytest.mark.parametrize(
+    "change",
+    [
+        lambda e: e.update(confidence="unresolved", reason="nearest_root", target="unresolved:python:x"),
+        lambda e: e.update(confidence="heuristic", reason="other_project"),
+        lambda e: e.update(confidence="heuristic", reason="nearest_root", target="unresolved:python:x"),
+    ],
+)
+def test_python_source_root_reasons_misused_rejected(doc, validator, change):
+    bad = copy.deepcopy(doc)
+    bad["nodes"].append({"id": "unresolved:python:x", "kind": "unresolved", "reference": "x", "ecosystem": "python"})
+    change(bad["edges"][0])
     assert not validator.is_valid(bad)

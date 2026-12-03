@@ -82,7 +82,7 @@ def test_history_not_available(store, client, stored):
 
 def test_older_schema(store, client, stored):
     old = stored.doc.snapshot
-    graph = store.get_analysis("app", old).graph.replace(b'"schema_version": 9', b'"schema_version": 8')
+    graph = store.get_analysis("app", old).graph.replace(b'"schema_version": 10', b'"schema_version": 9')
     store._conn.execute(
         "UPDATE analyses SET graph = %s, schema_version = 8 WHERE repository = 'app' AND snapshot = %s", (graph, old)
     )

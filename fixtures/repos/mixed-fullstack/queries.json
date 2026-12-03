@@ -8,7 +8,7 @@
         {
           "node": "file:backend/app/api.py",
           "chain": [
-            "backend/app/api.py:3"
+            "backend/app/api.py:10"
           ]
         }
       ],
@@ -50,7 +50,7 @@
         {
           "node": "file:backend/app/api.py",
           "chain": [
-            "backend/app/api.py:3"
+            "backend/app/api.py:10"
           ],
           "distance": 1
         }

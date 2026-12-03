@@ -545,6 +545,10 @@ def _analyze(args: argparse.Namespace) -> int:
             _log("warning", f"ignoring {path}: not a readable solution file")
         elif path.lower().endswith(".csproj") or path.rsplit("/", 1)[-1] == "Directory.Build.props":
             _log("warning", f"ignoring {path}: not well-formed XML or has a DOCTYPE")
+        elif path.rsplit("/", 1)[-1] == "pyproject.toml":  # 020: the folder is still a Python project
+            _log("warning", f"ignoring the settings in {path}: not valid TOML")
+        elif path.rsplit("/", 1)[-1] == "setup.cfg":
+            _log("warning", f"ignoring the settings in {path}: not a valid INI file")
         else:
             _log("warning", f"ignoring {path}: not valid JSON-with-comments")
     _log(
