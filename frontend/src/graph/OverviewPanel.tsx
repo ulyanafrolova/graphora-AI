@@ -32,7 +32,7 @@ export function OverviewPanel({ snapshot }: { snapshot: Snapshot }) {
       </div>
       <div className="label">How it stays readable</div>
       <ul className="plain">
-        <li>Louvain clusters → components</li>
+        <li>Components follow the folders</li>
         <li>Links between components are bundled</li>
         <li>Labels appear as you zoom in</li>
         <li>Collapse / expand any component</li>
