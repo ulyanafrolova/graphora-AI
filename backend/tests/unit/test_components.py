@@ -74,17 +74,16 @@ def test_isolated_files():
     d = doc([edge("a/1.py", "a/2.py")], files=["a/__init__.py", "a/sub/3.py", "tools/x.py", "tools/y.py", "z.py"])
     assert short(answer(d)) == [
         ("component:1", "a", ["a/1.py", "a/2.py", "a/__init__.py", "a/sub/3.py"], False),
-        ("component:2", "tools", ["tools/x.py", "tools/y.py"], False),
-        ("component:3", ".", ["z.py"], False),
+        ("component:2", ".", ["tools/x.py", "tools/y.py", "z.py"], False),
     ]
     assert answer(d)["links"] == []
 
 
 def test_self_import_does_not_link():
-    d = doc([edge("a/1.py", "a/2.py"), edge("b/s.py", "b/s.py")])
+    d = doc([edge("a/1.py", "a/2.py"), edge("b/s.py", "b/s.py")], files=["b/t.py", "b/u.py"])
     assert short(answer(d)) == [
-        ("component:1", "a", ["a/1.py", "a/2.py"], False),
-        ("component:2", "b", ["b/s.py"], True),
+        ("component:1", ".", ["a/1.py", "a/2.py"], False),
+        ("component:2", "b", ["b/s.py", "b/t.py", "b/u.py"], True),
     ]
 
 
@@ -192,15 +191,15 @@ def test_tests_are_their_own_component_per_project():
     )
     a = answer(d)
     assert groups(a) == [
-        ("backend/src/app", ["backend/src/app/a.py", "backend/src/app/b.py"]),
+        ("backend", ["backend/src/app/a.py", "backend/src/app/b.py"]),
         ("backend/tests", ["backend/src/app/c_test.py", "backend/tests/conftest.py", "backend/tests/test_a.py"]),
-        ("lib", ["lib/core.py"]),
+        (".", ["lib/core.py"]),
         ("tests", ["lib/test_lib.py"]),
         ("web/tests", ["web/__tests__/z.ts", "web/e2e/w.spec.tsx", "web/src/x.test.ts"]),
-        ("web/src", ["web/src/x.ts", "web/src/y.ts"]),
+        ("web", ["web/src/x.ts", "web/src/y.ts"]),
     ]
     names = {c["id"]: c["name"] for c in a["components"]}
-    assert ("backend/tests", "backend/src/app") in {(names[link["source"]], names[link["target"]]) for link in a["links"]}
+    assert ("backend/tests", "backend") in {(names[link["source"]], names[link["target"]]) for link in a["links"]}
 
 
 def test_is_test():
@@ -257,3 +256,64 @@ def test_unresolved_imports_counted_per_component():
     d = doc(CLUSTERS + [gone, hidden], unresolved=("unresolved:python:gone", "unresolved:python:old"))
     assert [c["unresolved"] for c in answer(d)["components"]] == [1, 1]
     assert [c["unresolved"] for c in answer(d, include_type_only=False)["components"]] == [1, 0]
+
+
+# --- 023: components follow the folders --------------------------------------------------------------------
+
+
+def many(folder, n, start=0):
+    return [f"{folder}/f{i}.ts" for i in range(start, start + n)]
+
+
+def test_a_big_folder_opens_into_its_subfolders():
+    files = many("src/modules/billing", 12) + many("src/modules/orders/api/dto", 15) + many("src/modules/orders", 5)
+    files += many("src/modules/menu/api/dto", 14) + many("src/modules/tiny", 2) + ["src/modules/index.ts"]
+    files += many("src/shared/ai", 4) + ["src/main.ts"] + many("infra", 3) + ["jest.config.js"]
+    # dto files import each other densely; communities would pull them apart from their module
+    links = [edge(a, b) for a, b in zip(many("src/modules/orders/api/dto", 14), many("src/modules/orders/api/dto", 14, 1))]
+    links += [edge("src/modules/orders/f0.ts", "src/modules/billing/f0.ts")]
+    assert [n for n, _ in groups(answer(doc(links, files)))] == [
+        "infra",
+        ".",
+        "src",
+        "src/modules/billing",
+        "src/modules",
+        "src/modules/menu",
+        "src/modules/orders",
+        "src/shared",
+    ]
+    by_name = dict(groups(answer(doc(links, files))))
+    assert by_name["."] == ["jest.config.js"]
+    assert by_name["src"] == ["src/main.ts"]
+    assert by_name["src/modules"] == sorted(["src/modules/index.ts", *many("src/modules/tiny", 2)])
+    assert len(by_name["src/modules/orders"]) == 20
+
+
+def test_a_folder_of_forty_files_is_one_component():
+    files = many("app/a", 20) + many("app/b", 20)
+    links = [edge(a, b) for a, b in zip(many("app/a", 19), many("app/a", 19, 1))]
+    assert groups(answer(doc(links, files + many("docs", 3)))) == [("app", sorted(files)), ("docs", many("docs", 3))]
+
+
+def test_a_flat_big_folder_is_split_by_communities():
+    left, right = many("lib", 25), many("lib", 25, 25)
+    links = [edge(f, left[0]) for f in left[1:]] + [edge(f, right[0]) for f in right[1:]]
+    a = answer(doc(links))
+    assert [n for n, _ in groups(a)] == ["lib", "lib · 2"]
+    assert sorted(len(f) for _, f in groups(a)) == [25, 25]
+
+
+def test_the_top_of_a_project_is_always_opened():
+    d = doc([], files=many("web/src/graph", 4) + many("web/src/api", 3) + ["web/vite.config.ts"])
+    assert [n for n, _ in groups(answer(d))] == ["web/src/api", "web/src/graph", "web"]
+
+
+def test_a_small_project_is_one_component():
+    d = project_doc([], files=many("web/src/graph", 4) + many("web/src/api", 3) + ["web/vite.config.ts"], markers=["web/package.json"])
+    assert [n for n, _ in groups(answer(d))] == ["web"]
+
+
+def test_folder_components_same_bytes_twice():
+    files = many("src/x", 30) + many("src/y", 30)
+    d = doc([edge("src/x/f0.ts", "src/y/f0.ts")], files)
+    assert dumps(queries.components(queries.index(d))) == dumps(queries.components(queries.index(d)))
