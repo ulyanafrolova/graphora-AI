@@ -1,7 +1,7 @@
 // Answers of the service turned into Cytoscape elements: a view only, no graph walking (research R2).
 import type { ElementDefinition } from "cytoscape";
 
-import { componentLabels } from "./names";
+import { componentLabels, subfolders } from "./names";
 import { dotsImage, PALETTE } from "./style";
 
 import type { Answer, Component, ComponentLink, GraphDocument } from "@/api/types";
@@ -55,6 +55,8 @@ const label = (id: string) => id.slice(id.lastIndexOf("/") + 1).replace(/^(file|
 const caption = (name: string, c: Component, impacted?: number) =>
   `${name}\n${c.file_count} ${c.file_count === 1 ? "file" : "files"}${impacted ? `\n${impacted} affected` : ""}`;
 // a cycle is the more urgent fact, so it wins the one label a link has room for
+const hover = (l: ComponentLink) =>
+  `${l.in_cycle ? "cycle · " : ""}${l.imports} ${l.imports === 1 ? "import" : "imports"}`;
 const linkLabel = (l: ComponentLink) =>
   l.in_cycle ? "cycle" : l.http > 0 ? `HTTP · ${l.http} ${l.http === 1 ? "route" : "routes"}` : "";
 // colour number of the i-th component; the palette repeats after its last colour, 0 is no component
@@ -85,7 +87,7 @@ export function toElements(input: ElementsInput): ElementDefinition[] {
         selected && "selected",
         impacted && "impacted",
         // a parent's opacity fades its children too, so groups are never dimmed
-        input.impact !== null && !selected && !impacted && !cls.includes("cluster") && "dimmed",
+        input.impact !== null && !selected && !impacted && !cls.includes("cluster") && cls !== "box" && "dimmed",
       ),
     });
   };
@@ -122,7 +124,7 @@ export function toElements(input: ElementsInput): ElementDefinition[] {
       edge(
         l.source,
         l.target,
-        { imports: l.imports, label: linkLabel(l) },
+        { imports: l.imports, label: linkLabel(l), hover: hover(l) },
         classes("link between", l.heuristic > 0 && "heuristic", l.in_cycle && "cycle", l.http > 0 && "http"),
       );
     }
@@ -144,8 +146,17 @@ export function toElements(input: ElementsInput): ElementDefinition[] {
         if (linked.has(c.id)) componentNode(c, i, "neighbour");
         return;
       }
-      for (const f of c.files.filter(shownFile))
-        node(f, { label: label(f), color: hue(i), kind: "file", component: c.id }, "file");
+      // files in two or more subfolders sit in a box per subfolder, the ones right in the folder outside them
+      const shownFiles = c.files.filter(shownFile);
+      const sub = subfolders(shownFiles);
+      const named = [...new Set([...sub.values()].filter(Boolean))].sort(cmp);
+      const boxed = named.length >= 2;
+      if (boxed)
+        for (const name of named) node(`box:${c.id}:${name}`, { label: name, kind: "box", component: c.id }, "box");
+      for (const f of shownFiles) {
+        const parent = boxed && sub.get(f) ? { parent: `box:${c.id}:${sub.get(f) ?? ""}` } : {};
+        node(f, { label: label(f), color: hue(i), kind: "file", component: c.id, ...parent }, "file");
+      }
     });
     if (open < 0) return els;
     const inside = new Set(comps[open]?.files.filter(shownFile));
@@ -186,7 +197,7 @@ export function toElements(input: ElementsInput): ElementDefinition[] {
       edge(
         l.source,
         l.target,
-        { imports: l.imports, label: linkLabel(l) },
+        { imports: l.imports, label: linkLabel(l), hover: hover(l) },
         classes("link between quiet", l.heuristic > 0 && "heuristic", l.in_cycle && "cycle", l.http > 0 && "http"),
       );
     }

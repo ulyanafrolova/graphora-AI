@@ -222,10 +222,16 @@ button.link {
   border: 1px solid var(--border);
   border-radius: var(--radius);
   overflow: hidden;
-  cursor: pointer;
+  cursor: grab;
+  touch-action: none; /* dragging the frame, not scrolling the page */
   background: var(--bg);
 }
+.minimap:active {
+  cursor: grabbing;
+}
 .minimap img {
+  pointer-events: none;
+  user-select: none;
   width: 100%;
   height: 100%;
   object-fit: contain;

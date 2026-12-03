@@ -84,14 +84,27 @@ export function placeAndLayout(cy: Core, elements: ElementDefinition[], onDone: 
   }
   cy.nodes().boundingBox(); // label sizes are measured lazily; fcose needs them to keep nodes apart
   const files = leaves.filter(".file");
-  if (!system && files.nonempty() && cy.nodes(":parent").empty()) {
-    // an open component: its files by fcose, the other components on a ring around them
+  const boxes = cy.nodes(".box");
+  if (!system && files.nonempty() && cy.nodes(":parent").not(boxes).empty()) {
+    // an open component: its files (in their subfolder boxes) by fcose, the other components on a ring around them
     const links = files.edgesWith(files);
     const done = () => {
       apart(files);
       ringAround(files, leaves.filter(".component"));
       finish();
     };
+    if (boxes.nonempty()) {
+      // subfolders side by side, each a grid of its files in name order, the files right in the folder last
+      const byId = (a: NodeSingular, b: NodeSingular) => (a.id() < b.id() ? -1 : 1);
+      const groups = [
+        ...boxes.sort(byId).map((b) => files.filter((f) => (f as NodeSingular).data("parent") === b.id()).sort(byId)),
+        files.orphans().sort(byId),
+      ];
+      gridGroups(groups.filter((g) => g.nonempty()));
+      ringAround(files, leaves.filter(".component"));
+      finish();
+      return;
+    }
     if (links.empty()) {
       const cols = Math.ceil(Math.sqrt(files.length));
       files.forEach((n, i) => {
@@ -100,7 +113,10 @@ export function placeAndLayout(cy: Core, elements: ElementDefinition[], onDone: 
       done();
       return;
     }
-    const around = files.union(links).layout({ ...FCOSE, nodeRepulsion: 12000, idealEdgeLength: 140 } as LayoutOptions);
+    const around = files
+      .union(boxes)
+      .union(links)
+      .layout({ ...FCOSE, nodeRepulsion: 12000, idealEdgeLength: 140, nestingFactor: 0.6 } as LayoutOptions);
     around.one("layoutstop", done);
     around.run();
     return;
@@ -124,6 +140,30 @@ const FCOSE = {
   packComponents: true,
   nodeDimensionsIncludeLabels: true,
 };
+
+/** Groups of pills, each a grid, placed in rows that wrap to keep the whole roughly as wide as it is tall. */
+function gridGroups(groups: NodeCollection[]): void {
+  const GAP = 70;
+  const sizes = groups.map((g) => {
+    const cols = Math.ceil(Math.sqrt(g.length / 2));
+    const w = Math.max(...g.map((n) => n.outerWidth())) + 16;
+    const h = Math.max(...g.map((n) => n.outerHeight())) + 14;
+    return { cols, w, h, width: cols * w, height: Math.ceil(g.length / cols) * h };
+  });
+  const area = sizes.reduce((sum, s) => sum + (s.width + GAP) * (s.height + GAP), 0);
+  const wrap = Math.max(Math.sqrt(area) * 1.4, ...sizes.map((s) => s.width));
+  let [x, y, row] = [0, 0, 0];
+  groups.forEach((g, i) => {
+    const s = sizes[i];
+    if (s === undefined) return;
+    if (x > 0 && x + s.width > wrap) [x, y, row] = [0, y + row + GAP, 0];
+    g.forEach((n, k) => {
+      n.position({ x: x + (k % s.cols) * s.w + s.w / 2, y: y + Math.floor(k / s.cols) * s.h + s.h / 2 });
+    });
+    x += s.width + GAP;
+    row = Math.max(row, s.height);
+  });
+}
 
 /** fcose leaves wide pills touching; they are pushed apart by their real size. */
 function apart(files: NodeCollection): void {

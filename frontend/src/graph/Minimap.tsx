@@ -11,10 +11,13 @@ interface Frame {
   h: number;
 }
 
-/** A picture of the whole graph with the visible part framed; clicking pans the main view there. */
+/** A picture of the whole graph with the visible part framed; pressing pans the main view there and dragging moves
+ * it along. Grabbed inside the frame, the frame keeps its place under the pointer; a click without a drag still
+ * centres the view there. */
 export function Minimap({ cy, ready }: { cy: Core | null; ready: boolean }) {
   const [frame, setFrame] = useState<Frame | null>(null);
   const box = useRef<HTMLDivElement>(null);
+  const grab = useRef<{ x: number; y: number; moved: boolean } | null>(null); // pointer → view centre while dragging
   const bounds = useRef<(BoundingBox12 & BoundingBoxWH) | null>(null);
   useEffect(() => {
     if (cy === null || !ready) return;
@@ -41,18 +44,54 @@ export function Minimap({ cy, ready }: { cy: Core | null; ready: boolean }) {
   }, [cy, ready]);
   // the box keeps its place before the picture exists, so the graph does not shrink after fitting
   if (frame === null) return <div className="minimap" aria-hidden="true" />;
-  const pan = (e: React.MouseEvent) => {
-    if (cy === null || box.current === null) return;
-    const r = box.current.getBoundingClientRect();
+  // the graph point under the pointer
+  const at = (e: React.PointerEvent) => {
+    const r = box.current?.getBoundingClientRect();
     const all = bounds.current;
-    if (all === null) return;
-    const x = all.x1 + ((e.clientX - r.left) / r.width) * all.w;
-    const y = all.y1 + ((e.clientY - r.top) / r.height) * all.h;
-    cy.pan({ x: cy.width() / 2 - x * cy.zoom(), y: cy.height() / 2 - y * cy.zoom() });
+    if (r === undefined || all === null) return null;
+    return {
+      x: all.x1 + ((e.clientX - r.left) / r.width) * all.w,
+      y: all.y1 + ((e.clientY - r.top) / r.height) * all.h,
+    };
+  };
+  const centre = (p: { x: number; y: number }) => {
+    if (cy === null) return;
+    cy.pan({ x: cy.width() / 2 - p.x * cy.zoom(), y: cy.height() / 2 - p.y * cy.zoom() });
+  };
+  const down = (e: React.PointerEvent) => {
+    const p = at(e);
+    if (cy === null || p === null) return;
+    const view = cy.extent();
+    const inside = p.x >= view.x1 && p.x <= view.x2 && p.y >= view.y1 && p.y <= view.y2;
+    grab.current = inside
+      ? { x: (view.x1 + view.x2) / 2 - p.x, y: (view.y1 + view.y2) / 2 - p.y, moved: false }
+      : { x: 0, y: 0, moved: true };
+    if (!inside) centre(p);
+    e.currentTarget.setPointerCapture(e.pointerId);
+  };
+  const move = (e: React.PointerEvent) => {
+    const p = at(e);
+    if (grab.current === null || p === null) return;
+    grab.current.moved = true;
+    centre({ x: p.x + grab.current.x, y: p.y + grab.current.y });
+  };
+  const up = (e: React.PointerEvent) => {
+    const p = at(e);
+    if (grab.current?.moved === false && p !== null) centre(p);
+    grab.current = null;
   };
   const clamp = (v: number) => `${Math.min(100, Math.max(0, v * 100))}%`;
   return (
-    <div className="minimap" ref={box} onClick={pan} data-testid="minimap" role="presentation">
+    <div
+      className="minimap"
+      ref={box}
+      onPointerDown={down}
+      onPointerMove={move}
+      onPointerUp={up}
+      onPointerCancel={() => (grab.current = null)}
+      data-testid="minimap"
+      role="presentation"
+    >
       {frame.image !== "" && <img src={frame.image} alt="" />}
       <i style={{ left: clamp(frame.x), top: clamp(frame.y), width: clamp(frame.w), height: clamp(frame.h) }} />
     </div>

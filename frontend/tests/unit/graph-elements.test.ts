@@ -232,6 +232,13 @@ test("links inside a cycle group are marked", () => {
   expect(inside.find((e) => e.data.id === "file:a/y.py->file:a/x.py")?.classes).toBe("link quiet cycle");
 });
 
+test("system level: a link says how many imports it stands for when it is in focus", () => {
+  const els = toElements({ ...base, level: "system" });
+  const links = els.filter((e) => e.data.source !== undefined).map((e) => e.data.hover);
+  expect(links.length).toBeGreaterThan(0);
+  expect(links.every((h) => typeof h === "string" && /^(cycle · )?\d+ imports?$/.test(h))).toBe(true);
+});
+
 test("component names on the graph keep the folder that tells them apart", () => {
   expect(
     componentLabels([
@@ -257,6 +264,12 @@ test("component names on the graph keep the folder that tells them apart", () =>
     "src",
     "(root)",
     "…er-name-without-any-slash-in-it",
+  ]);
+  expect(componentLabels(["src/modules/auth", "src/shared/auth", "src/modules/billing", "src/modules · 2"])).toEqual([
+    "modules/auth",
+    "shared/auth",
+    "billing",
+    "modules · 2",
   ]);
 });
 
@@ -293,4 +306,28 @@ test("component level: links between files are quiet until a file is in focus, l
       .filter((e) => "source" in e.data)
       .every((e) => !String(e.classes).includes("quiet")),
   ).toBe(true);
+});
+
+test("component level: files of an open component sit in a box per subfolder", () => {
+  const files = ["m/billing/api/a.ts", "m/billing/api/b.ts", "m/billing/app/c.ts", "m/billing/billing.module.ts"];
+  const components = {
+    components: [{ id: "component:1", name: "m/billing", files: files.map((f) => `file:${f}`), file_count: 4 }],
+    links: [],
+  } as unknown as Answer;
+  const els = toElements({ ...base, level: "component", component: "component:1", components, graph: doc(files, []) });
+  const boxes = els.filter((e) => e.data.kind === "box").map((e) => [e.data.id, e.data.label, e.classes]);
+  expect(boxes).toEqual([
+    ["box:component:1:api", "api", "box"],
+    ["box:component:1:app", "app", "box"],
+  ]);
+  const parent = (id: string) => els.find((e) => e.data.id === id)?.data.parent;
+  expect(files.map((f) => parent(`file:${f}`))).toEqual([
+    "box:component:1:api",
+    "box:component:1:api",
+    "box:component:1:app",
+    undefined,
+  ]);
+  // one subfolder only: nothing to tell apart, no box
+  const single = toElements({ ...base, level: "component", component: "component:2" });
+  expect(single.filter((e) => e.data.kind === "box")).toEqual([]);
 });

@@ -93,6 +93,46 @@ test("component panel", async () => {
   expect(ask).toHaveBeenCalledWith("Explain the auth component");
 });
 
+test("component panel: what it is made of and the components it is linked with", async () => {
+  const select = vi.fn();
+  const billing = {
+    id: "component:1",
+    name: "src/modules/billing",
+    files: [
+      "file:src/modules/billing/api/a.ts",
+      "file:src/modules/billing/api/b.ts",
+      "file:src/modules/billing/application/c.ts",
+      "file:src/modules/billing/billing.module.ts",
+    ],
+    file_count: 4,
+    has_cycle: false,
+  };
+  const comps = {
+    components: [billing, ...(COMPONENTS.components ?? []).slice(1)],
+    links: COMPONENTS.links,
+  } as unknown as Answer;
+  render(
+    <ComponentPanel
+      component={billing as never}
+      components={comps}
+      keyFiles={KEY_FILES}
+      cycles={undefined}
+      files={FILES}
+      onAsk={vi.fn()}
+      onSelect={select}
+    />,
+  );
+  expect(screen.getByTestId("made-of").textContent).toBe("api 2 · application 1 · (own files) 1");
+  const rows = (id: string) =>
+    within(screen.getByTestId(id))
+      .getAllByRole("listitem")
+      .map((li) => li.textContent);
+  expect(rows("depends-on-list")).toEqual(["users2 imports"]);
+  expect(rows("used-by-list")).toEqual(["api4 imports", "users1 import"]);
+  await userEvent.click(within(screen.getByTestId("used-by-list")).getByRole("button", { name: "api" }));
+  expect(select).toHaveBeenCalledWith("component:3");
+});
+
 test("an open component has no expand button", () => {
   render(
     <ComponentPanel
