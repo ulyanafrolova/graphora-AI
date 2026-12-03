@@ -84,15 +84,17 @@ export function placeAndLayout(cy: Core, elements: ElementDefinition[], onDone: 
   }
   cy.nodes().boundingBox(); // label sizes are measured lazily; fcose needs them to keep nodes apart
   const files = leaves.filter(".file");
-  if (!system && files.nonempty() && cy.nodes(":parent").empty()) {
-    // an open component: its files by fcose, the other components on a ring around them
+  const boxes = cy.nodes(".box");
+  if (!system && files.nonempty() && cy.nodes(":parent").not(boxes).empty()) {
+    // an open component: its files (in their subfolder boxes) by fcose, the other components on a ring around them
     const links = files.edgesWith(files);
     const done = () => {
-      apart(files);
+      apart(files.orphans());
+      boxes.forEach((b) => apart(b.children()));
       ringAround(files, leaves.filter(".component"));
       finish();
     };
-    if (links.empty()) {
+    if (links.empty() && boxes.empty()) {
       const cols = Math.ceil(Math.sqrt(files.length));
       files.forEach((n, i) => {
         n.position({ x: (i % cols) * 170, y: Math.floor(i / cols) * 70 });
@@ -100,7 +102,10 @@ export function placeAndLayout(cy: Core, elements: ElementDefinition[], onDone: 
       done();
       return;
     }
-    const around = files.union(links).layout({ ...FCOSE, nodeRepulsion: 12000, idealEdgeLength: 140 } as LayoutOptions);
+    const around = files
+      .union(boxes)
+      .union(links)
+      .layout({ ...FCOSE, nodeRepulsion: 12000, idealEdgeLength: 140, nestingFactor: 0.6 } as LayoutOptions);
     around.one("layoutstop", done);
     around.run();
     return;

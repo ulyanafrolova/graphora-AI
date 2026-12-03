@@ -123,7 +123,10 @@ test("component panel: what it is made of and the components it is linked with",
     />,
   );
   expect(screen.getByTestId("made-of").textContent).toBe("api 2 · application 1 · (own files) 1");
-  const rows = (id: string) => within(screen.getByTestId(id)).getAllByRole("listitem").map((li) => li.textContent);
+  const rows = (id: string) =>
+    within(screen.getByTestId(id))
+      .getAllByRole("listitem")
+      .map((li) => li.textContent);
   expect(rows("depends-on-list")).toEqual(["users2 imports"]);
   expect(rows("used-by-list")).toEqual(["api4 imports", "users1 import"]);
   await userEvent.click(within(screen.getByTestId("used-by-list")).getByRole("button", { name: "api" }));

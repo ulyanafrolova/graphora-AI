@@ -1,7 +1,7 @@
 // Answers of the service turned into Cytoscape elements: a view only, no graph walking (research R2).
 import type { ElementDefinition } from "cytoscape";
 
-import { componentLabels } from "./names";
+import { componentLabels, subfolders } from "./names";
 import { dotsImage, PALETTE } from "./style";
 
 import type { Answer, Component, ComponentLink, GraphDocument } from "@/api/types";
@@ -87,7 +87,7 @@ export function toElements(input: ElementsInput): ElementDefinition[] {
         selected && "selected",
         impacted && "impacted",
         // a parent's opacity fades its children too, so groups are never dimmed
-        input.impact !== null && !selected && !impacted && !cls.includes("cluster") && "dimmed",
+        input.impact !== null && !selected && !impacted && !cls.includes("cluster") && cls !== "box" && "dimmed",
       ),
     });
   };
@@ -146,8 +146,17 @@ export function toElements(input: ElementsInput): ElementDefinition[] {
         if (linked.has(c.id)) componentNode(c, i, "neighbour");
         return;
       }
-      for (const f of c.files.filter(shownFile))
-        node(f, { label: label(f), color: hue(i), kind: "file", component: c.id }, "file");
+      // files in two or more subfolders sit in a box per subfolder, the ones right in the folder outside them
+      const shownFiles = c.files.filter(shownFile);
+      const sub = subfolders(shownFiles);
+      const named = [...new Set([...sub.values()].filter(Boolean))].sort(cmp);
+      const boxed = named.length >= 2;
+      if (boxed)
+        for (const name of named) node(`box:${c.id}:${name}`, { label: name, kind: "box", component: c.id }, "box");
+      for (const f of shownFiles) {
+        const parent = boxed && sub.get(f) ? { parent: `box:${c.id}:${sub.get(f) ?? ""}` } : {};
+        node(f, { label: label(f), color: hue(i), kind: "file", component: c.id, ...parent }, "file");
+      }
     });
     if (open < 0) return els;
     const inside = new Set(comps[open]?.files.filter(shownFile));
