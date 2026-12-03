@@ -270,7 +270,7 @@ def test_a_big_folder_opens_into_its_subfolders():
     files += many("src/modules/menu/api/dto", 14) + many("src/modules/tiny", 2) + ["src/modules/index.ts"]
     files += many("src/shared/ai", 4) + ["src/main.ts"] + many("infra", 3) + ["jest.config.js"]
     # dto files import each other densely; communities would pull them apart from their module
-    links = [edge(a, b) for a, b in zip(many("src/modules/orders/api/dto", 14), many("src/modules/orders/api/dto", 14, 1))]
+    links = [edge(a, b) for a, b in zip(many("src/modules/orders/api/dto", 14), many("src/modules/orders/api/dto", 14, 1), strict=False)]
     links += [edge("src/modules/orders/f0.ts", "src/modules/billing/f0.ts")]
     assert [n for n, _ in groups(answer(doc(links, files)))] == [
         "infra",
@@ -290,7 +290,7 @@ def test_a_big_folder_opens_into_its_subfolders():
 
 def test_a_folder_of_forty_files_is_one_component():
     files = many("app/a", 20) + many("app/b", 20)
-    links = [edge(a, b) for a, b in zip(many("app/a", 19), many("app/a", 19, 1))]
+    links = [edge(a, b) for a, b in zip(many("app/a", 19), many("app/a", 19, 1), strict=False)]
     assert groups(answer(doc(links, files + many("docs", 3)))) == [("app", sorted(files)), ("docs", many("docs", 3))]
 
 
