@@ -295,11 +295,17 @@ def test_a_folder_of_forty_files_is_one_component():
 
 
 def test_a_flat_big_folder_is_split_by_communities():
-    left, right = many("lib", 25), many("lib", 25, 25)
+    left, right = many("lib", 80), many("lib", 80, 80)
     links = [edge(f, left[0]) for f in left[1:]] + [edge(f, right[0]) for f in right[1:]]
     a = answer(doc(links))
     assert [n for n, _ in groups(a)] == ["lib", "lib · 2"]
-    assert sorted(len(f) for _, f in groups(a)) == [25, 25]
+    assert sorted(len(f) for _, f in groups(a)) == [80, 80]
+
+
+def test_a_flat_folder_up_to_150_files_is_one_component():
+    files = many("lib", 150)
+    links = [edge(f, files[0]) for f in files[1:75]] + [edge(f, files[75]) for f in files[76:]]
+    assert groups(answer(doc(links, files))) == [("lib", sorted(files))]
 
 
 def test_the_top_of_a_project_is_always_opened():
@@ -319,7 +325,7 @@ def test_folder_components_same_bytes_twice():
 
 
 def test_small_communities_of_a_flat_folder_stay_together():
-    files = many("lib", 60)
-    pairs = [edge(a, b) for a, b in zip(files[0:60:2], files[1:60:2], strict=True)]  # 30 pairs, nothing bigger
+    files = many("lib", 160)
+    pairs = [edge(a, b) for a, b in zip(files[0:160:2], files[1:160:2], strict=True)]  # 30 pairs, nothing bigger
     a = answer(doc(pairs, files))
     assert groups(a) == [("lib", sorted(files))]

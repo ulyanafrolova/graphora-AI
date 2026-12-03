@@ -14,7 +14,8 @@ How components are made (022, 023):
 - the other files follow the folders: a folder of 40 or fewer of them is one component named by the deepest folder
   holding them all; a bigger folder (and always the top of the analyzed folder) is opened into its subfolders of 5 or
   more files (3 at the top), and its own files with the smaller subfolders form one component named by the folder (`.` at the top);
-- a big folder with nothing to open is split by Louvain (fixed seed), named by the folder with ` · N`.
+- a folder with nothing to open is one component up to 150 files; above that it is split by Louvain (fixed seed)
+  into communities of 5 or more files plus one for the rest, named by the folder with ` · N`.
 
 `components` answer (`results.dumps`, abbreviated):
 

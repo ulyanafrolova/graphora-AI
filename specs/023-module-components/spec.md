@@ -33,8 +33,9 @@ A developer opens a stored snapshot of a NestJS backend. The System level shows 
 2. **Given** a subfolder with fewer than 5 code files in an opened folder (3 at the top of the analyzed folder), **Then** its files join the folder's own
    files instead of making a tiny component.
 3. **Given** a folder of 40 or fewer code files, **Then** it is one component, however its files import each other.
-4. **Given** a folder of more than 40 code files with no subfolders to open, **Then** it is split into communities
-   as today (Louvain, fixed seed), named by the folder with ` · N`.
+4. **Given** a folder with no subfolders to open, **Then** it is one component up to 150 code files; above that it
+   is split into communities (Louvain, fixed seed) of at least 5 files, the rest in one more, named by the folder
+   with ` · N`.
 5. **Given** the same snapshot twice, **Then** the answer is byte-identical.
 
 ### User Story 2 - Names that say which part it is (Priority: P1)
@@ -85,8 +86,9 @@ subfolder boxes.
 - **FR-002**: In an opened folder, subfolders with fewer than 5 non-test files (3 at the top of the analyzed
   folder, which is always opened) and the folder's own files MUST form
   one component named by the folder (`.` at the top).
-- **FR-003**: A folder above 40 non-test files with no subfolder big enough to open MUST be split by communities
-  (Louvain, fixed seed) as before; its components are named by the folder.
+- **FR-003**: A folder with no subfolder big enough to open MUST be one component up to 150 non-test files; above
+  that it MUST be split by communities (Louvain, fixed seed); communities below 5 files and unlinked files form one
+  more component. Its components are named by the folder.
 - **FR-004**: A component's name MUST be its folder path; duplicates get ` · N` as today.
 - **FR-005**: Links, cycles, tests components and the answer's fields MUST be computed as today; the answer format
   does not change.
@@ -108,6 +110,6 @@ subfolder boxes.
 
 ## Assumptions
 
-- 40, 5 and 3 are fixed in this version; they fit a screen of components (about 20–40) on both test projects.
+- 40, 150, 5 and 3 are fixed in this version; they fit a screen of components (about 20–40) on both test projects.
 - Subfolder counts in the panel come from the file paths of the component in the answer: a view of the answer, not
   a graph fact.

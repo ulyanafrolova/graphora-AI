@@ -691,6 +691,7 @@ def _projects(ix: GraphIndex) -> list[str]:
 OPEN_ABOVE = 40  # a folder with more non-test files is opened into its subfolders (specs/023-module-components)
 SMALLEST = 5  # a subfolder with fewer files stays with its folder's own files
 SMALLEST_AT_TOP = 3  # the same at the top of the analyzed folder, which is always opened
+SPLIT_FLAT_ABOVE = 150  # a folder with more files and no subfolder to open is split by communities
 
 
 def _common(nodes: list[str]) -> str:
@@ -703,8 +704,7 @@ def _common(nodes: list[str]) -> str:
 
 
 def _louvain(code: list[str], weights: Counter[tuple[str, str]]) -> list[list[str]]:
-    """Louvain communities of the files, each unlinked file with the community of its first linked neighbour in path
-    order, else in one community of the unlinked files."""
+    """Louvain communities of the files; communities below SMALLEST files and the unlinked files form one more."""
     members = set(code)
     undirected = nx.Graph()
     undirected.add_nodes_from(code)
@@ -712,9 +712,10 @@ def _louvain(code: list[str], weights: Counter[tuple[str, str]]) -> list[list[st
         undirected.add_edge(a, b, weight=weights[(a, b)])
     linked = undirected.subgraph(n for n in code if undirected.degree(n) > 0)
     found = nx.community.louvain_communities(linked, weight="weight", resolution=1, seed=0) if linked else []
-    out = sorted((sorted(c) for c in found), key=lambda c: c[0])
-    lone = sorted(n for n in code if undirected.degree(n) == 0)
-    return out + ([lone] if lone else [])
+    out = sorted((sorted(c) for c in found if len(c) >= SMALLEST), key=lambda c: c[0])
+    kept = {n for c in out for n in c}
+    rest = sorted(n for n in code if n not in kept)
+    return out + ([rest] if rest else [])
 
 
 def _folder_groups(
@@ -734,7 +735,7 @@ def _folder_groups(
     big = sorted(name for name, files in subs.items() if len(files) >= smallest)
     rest += [n for name, files in subs.items() if name not in big for n in files]
     if not big:
-        if len(code) <= OPEN_ABOVE:
+        if len(code) <= SPLIT_FLAT_ABOVE:
             return [(sorted(code), _common(code))]
         return [(c, folder or ".") for c in _louvain(sorted(code), weights)]
     out: list[tuple[list[str], str]] = []
