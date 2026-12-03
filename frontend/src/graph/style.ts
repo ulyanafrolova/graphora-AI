@@ -297,6 +297,8 @@ STYLE.push(
       "z-index": 10,
     },
   },
+  // links of the component in focus say how many imports they stand for
+  { selector: "edge.between.focus", style: { label: "data(hover)", width: "mapData(imports, 1, 30, 2, 9)" } },
 );
 for (let i = 1; i <= PALETTE.length; i++) {
   STYLE.push(

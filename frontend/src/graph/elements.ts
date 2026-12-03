@@ -55,6 +55,8 @@ const label = (id: string) => id.slice(id.lastIndexOf("/") + 1).replace(/^(file|
 const caption = (name: string, c: Component, impacted?: number) =>
   `${name}\n${c.file_count} ${c.file_count === 1 ? "file" : "files"}${impacted ? `\n${impacted} affected` : ""}`;
 // a cycle is the more urgent fact, so it wins the one label a link has room for
+const hover = (l: ComponentLink) =>
+  `${l.in_cycle ? "cycle · " : ""}${l.imports} ${l.imports === 1 ? "import" : "imports"}`;
 const linkLabel = (l: ComponentLink) =>
   l.in_cycle ? "cycle" : l.http > 0 ? `HTTP · ${l.http} ${l.http === 1 ? "route" : "routes"}` : "";
 // colour number of the i-th component; the palette repeats after its last colour, 0 is no component
@@ -122,7 +124,7 @@ export function toElements(input: ElementsInput): ElementDefinition[] {
       edge(
         l.source,
         l.target,
-        { imports: l.imports, label: linkLabel(l) },
+        { imports: l.imports, label: linkLabel(l), hover: hover(l) },
         classes("link between", l.heuristic > 0 && "heuristic", l.in_cycle && "cycle", l.http > 0 && "http"),
       );
     }
@@ -186,7 +188,7 @@ export function toElements(input: ElementsInput): ElementDefinition[] {
       edge(
         l.source,
         l.target,
-        { imports: l.imports, label: linkLabel(l) },
+        { imports: l.imports, label: linkLabel(l), hover: hover(l) },
         classes("link between quiet", l.heuristic > 0 && "heuristic", l.in_cycle && "cycle", l.http > 0 && "http"),
       );
     }

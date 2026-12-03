@@ -52,3 +52,21 @@ export function missingLinks(unresolved: number | undefined): string | null {
   if (!unresolved) return null;
   return `${unresolved} import${unresolved === 1 ? "" : "s"} not resolved · links may be missing`;
 }
+
+/** The subfolders a component's files lie in, below the folder they all share, with their file counts; files right in
+ * that folder are "(own files)", listed last. */
+export function madeOf(files: string[]): [string, number][] {
+  const paths = files.map((f) => nodeName(f).split("/").slice(0, -1));
+  let depth = 0;
+  const first = paths[0] ?? [];
+  while (depth < first.length && paths.every((p) => p[depth] === first[depth])) depth += 1;
+  const counts = new Map<string, number>();
+  for (const p of paths) {
+    const part = p[depth] ?? "";
+    counts.set(part, (counts.get(part) ?? 0) + 1);
+  }
+  const own = counts.get("");
+  counts.delete("");
+  const parts: [string, number][] = [...counts].sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0));
+  return own === undefined ? parts : [...parts, ["(own files)", own]];
+}
