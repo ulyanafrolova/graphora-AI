@@ -12,8 +12,8 @@ How components are made (022, 023):
   `package.json` or a `*.csproj`;
 - each project's test files form one component `<project>/tests`;
 - the other files follow the folders: a folder of 40 or fewer of them is one component named by the deepest folder
-  holding them all; a bigger folder (and always the top of the analyzed folder) is opened into its subfolders of 3 or
-  more files, and its own files with the smaller subfolders form one component named by the folder (`.` at the top);
+  holding them all; a bigger folder (and always the top of the analyzed folder) is opened into its subfolders of 5 or
+  more files (3 at the top), and its own files with the smaller subfolders form one component named by the folder (`.` at the top);
 - a big folder with nothing to open is split by Louvain (fixed seed), named by the folder with ` · N`.
 
 `components` answer (`results.dumps`, abbreviated):

@@ -280,11 +280,10 @@ def test_a_big_folder_opens_into_its_subfolders():
         "src/modules",
         "src/modules/menu/api/dto",
         "src/modules/orders",
-        "src/shared/ai",
     ]
     by_name = dict(groups(answer(doc(links, files))))
     assert by_name["."] == ["jest.config.js"]
-    assert by_name["src"] == ["src/main.ts"]
+    assert by_name["src"] == sorted(["src/main.ts", *many("src/shared/ai", 4)])  # below 5 files inside an opened folder
     assert by_name["src/modules"] == sorted(["src/modules/index.ts", *many("src/modules/tiny", 2)])
     assert len(by_name["src/modules/orders"]) == 20
 

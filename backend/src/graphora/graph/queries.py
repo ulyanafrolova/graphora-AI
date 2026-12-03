@@ -689,7 +689,8 @@ def _projects(ix: GraphIndex) -> list[str]:
 
 
 OPEN_ABOVE = 40  # a folder with more non-test files is opened into its subfolders (specs/023-module-components)
-SMALLEST = 3  # a subfolder with fewer files stays with its folder's own files
+SMALLEST = 5  # a subfolder with fewer files stays with its folder's own files
+SMALLEST_AT_TOP = 3  # the same at the top of the analyzed folder, which is always opened
 
 
 def _common(nodes: list[str]) -> str:
@@ -729,7 +730,8 @@ def _folder_groups(
     for node in code:
         parts = node.removeprefix("file:").split("/")
         (subs[parts[depth]] if len(parts) > depth + 1 else rest).append(node)
-    big = sorted(name for name, files in subs.items() if len(files) >= SMALLEST)
+    smallest = SMALLEST_AT_TOP if opened else SMALLEST
+    big = sorted(name for name, files in subs.items() if len(files) >= smallest)
     rest += [n for name, files in subs.items() if name not in big for n in files]
     if not big:
         if len(code) <= OPEN_ABOVE:
