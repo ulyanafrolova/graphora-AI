@@ -14,7 +14,8 @@ const LABEL_MAX = 32;
 const GENERIC = new Set(["repo", "src", "lib", "app", "packages", "source", "."]);
 
 /** Short names for the graph: the last folder that says something ("…/csharp-basic/repo/App" is "csharp-basic"),
- * with the folders after it when two components would read the same. The panel shows the whole name. */
+ * with the folders after it, then before it, when two components would read the same. The panel shows the whole
+ * name. */
 export function componentLabels(names: string[]): string[] {
   const split = names.map((name) => {
     const [path = "", suffix = ""] = name.split(/(?= · \d+$)/);
@@ -24,12 +25,23 @@ export function componentLabels(names: string[]): string[] {
     return { parts, at, suffix };
   });
   const short = split.map(({ parts, at }) => parts[at] ?? "");
+  const longer = split.map(({ parts, at }, i) =>
+    short.some((s, j) => j !== i && s === short[i]) ? parts.slice(at).join("/") : short[i],
+  );
   return split.map(({ parts, at, suffix }, i) => {
-    const twin = short.some((s, j) => j !== i && s === short[i]);
-    const name = twin ? parts.slice(at).join("/") : short[i];
+    let name = longer[i] ?? "";
+    // still the same as another one: add the folders before it until it differs
+    if (longer.some((l, j) => j !== i && l === name)) {
+      for (let n = parts.length - at + 1; n <= parts.length; n += 1) {
+        name = tail(parts, n);
+        if (!split.some((o, j) => j !== i && tail(o.parts, n) === name)) break;
+      }
+    }
     return fit(`${name === "." ? "(root)" : name}${suffix}`);
   });
 }
+
+const tail = (parts: string[], n: number) => parts.slice(Math.max(0, parts.length - n)).join("/");
 
 function fit(label: string): string {
   return label.length <= LABEL_MAX ? label : `…${label.slice(label.length - LABEL_MAX + 1)}`;
