@@ -10,6 +10,7 @@ import fcose from "cytoscape-fcose";
 import svg from "cytoscape-svg";
 import { packSiblings } from "d3-hierarchy";
 
+import { spread, type Box } from "./spread";
 import { STYLE } from "./style";
 
 cytoscape.use(fcose);
@@ -70,25 +71,104 @@ export function placeAndLayout(cy: Core, elements: ElementDefinition[], onDone: 
     finish();
     return;
   }
+  const system = cy.nodes(":parent").empty() && leaves.not(".component").empty();
+  if (system && cy.edges().empty()) {
+    // fcose packs unlinked nodes edge to edge; staggered rows leave room for the names
+    const cols = Math.ceil(Math.sqrt(leaves.length * (cy.width() / Math.max(cy.height(), 1) || 1)));
+    leaves.forEach((n, i) => {
+      const row = Math.floor(i / cols);
+      n.position({ x: (i % cols) * 240 + (row % 2) * 120, y: row * 210 });
+    });
+    finish();
+    return;
+  }
   cy.nodes().boundingBox(); // label sizes are measured lazily; fcose needs them to keep nodes apart
+  const files = leaves.filter(".file");
+  if (!system && files.nonempty() && cy.nodes(":parent").empty()) {
+    // an open component: its files by fcose, the other components on a ring around them
+    const links = files.edgesWith(files);
+    const done = () => {
+      apart(files);
+      ringAround(files, leaves.filter(".component"));
+      finish();
+    };
+    if (links.empty()) {
+      const cols = Math.ceil(Math.sqrt(files.length));
+      files.forEach((n, i) => {
+        n.position({ x: (i % cols) * 170, y: Math.floor(i / cols) * 70 });
+      });
+      done();
+      return;
+    }
+    const around = files.union(links).layout({ ...FCOSE, nodeRepulsion: 12000, idealEdgeLength: 140 } as LayoutOptions);
+    around.one("layoutstop", done);
+    around.run();
+    return;
+  }
   const layout = cy.layout({
-    name: "fcose",
-    randomize: false,
-    animate: false,
-    quality: "default",
-    nodeRepulsion: 9000,
-    idealEdgeLength: 120,
-    nodeSeparation: 90,
-    packComponents: true,
-    nodeDimensionsIncludeLabels: true,
+    ...FCOSE,
+    nodeRepulsion: system ? 20000 : 9000,
+    idealEdgeLength: system ? 220 : 120,
+    nodeSeparation: system ? 140 : 90,
   } as LayoutOptions);
   layout.one("layoutstop", finish);
   layout.run();
 }
 
+const FCOSE = {
+  name: "fcose",
+  randomize: false,
+  animate: false,
+  quality: "default",
+  nodeSeparation: 90,
+  packComponents: true,
+  nodeDimensionsIncludeLabels: true,
+};
+
+/** fcose leaves wide pills touching; they are pushed apart by their real size. */
+function apart(files: NodeCollection): void {
+  const boxes: Box[] = files.map((n) => ({ id: n.id(), ...n.position(), w: n.outerWidth(), h: n.outerHeight() }));
+  const placed = spread(boxes, 10);
+  files.forEach((n) => {
+    const p = placed.get(n.id());
+    if (p) n.position(p);
+  });
+}
+
+/** Each collapsed component goes to the side of the files it is linked with; the ring keeps them evenly apart,
+ * in the order of those directions, then the unlinked ones in id order. */
+function ringAround(files: NodeCollection, others: NodeCollection): void {
+  if (others.empty()) return;
+  const box = files.boundingBox({ includeLabels: false });
+  const middle = { x: (box.x1 + box.x2) / 2, y: (box.y1 + box.y2) / 2 };
+  const r = Math.max(Math.hypot(box.w, box.h) / 2 + 110, (others.length * 150) / (2 * Math.PI), 220);
+  const wish = (n: NodeSingular) => {
+    const linked = n.neighborhood(".file");
+    if (linked.empty()) return null;
+    let [x, y] = [0, 0];
+    linked.forEach((f) => {
+      x += f.position("x") / linked.length;
+      y += f.position("y") / linked.length;
+    });
+    return Math.atan2(y - middle.y, x - middle.x);
+  };
+  const order = others
+    .map((n) => ({ n, angle: wish(n) }))
+    .sort((a, b) =>
+      a.angle === null || b.angle === null
+        ? Number(a.angle === null) - Number(b.angle === null) || (a.n.id() < b.n.id() ? -1 : 1)
+        : a.angle - b.angle || (a.n.id() < b.n.id() ? -1 : 1),
+    );
+  const start = order[0]?.angle ?? -Math.PI / 2;
+  order.forEach(({ n }, i) => {
+    const angle = start + (2 * Math.PI * i) / order.length;
+    n.position({ x: middle.x + r * Math.cos(angle), y: middle.y + r * Math.sin(angle) });
+  });
+}
+
 /** fcose takes about a minute on 1,500 files; files go on a grid in id order, collapsed components on a ring around it. */
 function gridAndRing(leaves: NodeCollection): void {
-  const inside = leaves.filter((n) => n.parent().nonempty());
+  const inside = leaves.filter(".file");
   const grid = inside.nonempty() ? inside : leaves;
   const cols = Math.ceil(Math.sqrt(grid.length));
   grid.forEach((n, i) => {

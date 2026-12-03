@@ -4,6 +4,7 @@ import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { download, Minimap } from "./Minimap";
 import { createGraph, placeAndLayout, refit, WEBGL_FROM } from "./cy";
 import { toElements } from "./elements";
+import { missingLinks } from "./names";
 import { COLOR } from "./style";
 
 import type { Answer, GraphDocument } from "@/api/types";
@@ -32,7 +33,7 @@ function focus(g: Core, node: NodeSingular | null): void {
   });
 }
 
-const MINIMAP_FROM = 150;
+const MINIMAP_BELOW = 0.45; // the zoom that fits the whole graph: below it the graph is too big to see at once
 
 const LEVEL_LABELS: [Level, string][] = [
   ["system", "System"],
@@ -46,8 +47,14 @@ export function GraphView({ route, graph, components, impact, cycles, hot, onCha
   const [instance, setInstance] = useState<Core | null>(null);
   const [ready, setReady] = useState(false);
   const [counts, setCounts] = useState([0, 0]);
+  const [fitZoom, setFitZoom] = useState(1);
   const comps = components.components ?? [];
   const component = comps.find((c) => c.id === route.component) ?? null;
+  // the Component tab opens the open component, else the selected one or the one holding the selected file
+  const openable =
+    component ??
+    comps.find((c) => c.id === route.node || (route.node !== null && c.files.includes(route.node))) ??
+    null;
   const level: Level = route.level === "component" && component === null ? "system" : route.level;
 
   const elements = useMemo(
@@ -109,7 +116,6 @@ export function GraphView({ route, graph, components, impact, cycles, hot, onCha
       const kind = event.target.data("kind") as string;
       const { onChange: change, level: current } = handlers.current;
       if (kind === "component") {
-        if (current === "component" && event.target.isParent()) return;
         change(current === "system" ? { node: id } : { level: "component", component: id, node: null });
       } else if (kind === "cluster") {
         const component = event.target.data("component") as string | undefined;
@@ -120,6 +126,25 @@ export function GraphView({ route, graph, components, impact, cycles, hot, onCha
     });
     g.on("tap", (event) => {
       if (event.target === g) handlers.current.onChange({ node: null, impact: false });
+    });
+    // a double click opens the component under the pointer wherever it is drawn collapsed or as a cluster
+    g.on("dbltap", "node", (event) => {
+      const target = event.target as NodeSingular;
+      const kind = target.data("kind") as string;
+      const cluster = kind === "file" ? target.parent().filter(".cluster") : null;
+      const component =
+        kind === "component"
+          ? target.id()
+          : kind === "cluster"
+            ? (target.data("component") as string | undefined)
+            : (cluster?.data("component") as string | undefined);
+      if (component === undefined) return;
+      handlers.current.onChange({
+        level: "component",
+        component,
+        node: kind === "file" ? target.id() : null,
+        impact: false,
+      });
     });
     const selection = () => {
       const id = handlers.current.focused;
@@ -144,6 +169,7 @@ export function GraphView({ route, graph, components, impact, cycles, hot, onCha
       elements,
       () => {
         setCounts([g.nodes().length, g.edges().length]);
+        setFitZoom(g.zoom());
         setReady(true);
       },
       level === "file",
@@ -179,8 +205,18 @@ export function GraphView({ route, graph, components, impact, cycles, hot, onCha
               type="button"
               role="tab"
               aria-selected={level === value}
-              disabled={value === "component" && component === null}
-              onClick={() => onChange({ level: value })}
+              disabled={value === "component" && openable === null}
+              onClick={() =>
+                onChange(
+                  value === "component" && openable !== null
+                    ? {
+                        level: value,
+                        component: openable.id,
+                        node: route.node === openable.id ? null : route.node,
+                      }
+                    : { level: value },
+                )
+              }
             >
               {label}
             </button>
@@ -208,8 +244,13 @@ export function GraphView({ route, graph, components, impact, cycles, hot, onCha
           data-edges={counts[1]}
           data-testid="graph"
         />
+        {level === "component" && missingLinks(component?.unresolved) !== null && (
+          <p className="graph-note" role="status">
+            {missingLinks(component?.unresolved)}
+          </p>
+        )}
         {/* over the canvas it would hide part of a small graph, which fits the view anyway */}
-        {(counts[0] ?? 0) > MINIMAP_FROM && <Minimap cy={instance} ready={ready} />}
+        {fitZoom < MINIMAP_BELOW && <Minimap cy={instance} ready={ready} />}
       </div>
       <div className="graph-tools">
         <button type="button" aria-pressed={full} onClick={toggleFull}>

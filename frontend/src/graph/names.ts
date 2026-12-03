@@ -11,14 +11,32 @@ export function splitPath(path: string): { name: string; dir: string } {
 }
 
 const LABEL_MAX = 32;
+const GENERIC = new Set(["repo", "src", "lib", "app", "packages", "source", "."]);
 
-/** The end of a long component name for the graph; the panel shows the whole name. */
-export function componentLabel(name: string): string {
-  const [path = "", suffix = ""] = name.split(/(?= · \d+$)/);
-  if (path.length <= LABEL_MAX) return name;
-  const parts = path.split("/");
-  let tail = parts.pop() ?? "";
-  while (parts.length > 0 && `…/${parts[parts.length - 1]}/${tail}`.length <= LABEL_MAX)
-    tail = `${parts.pop()}/${tail}`;
-  return parts.length > 0 ? `…/${tail}${suffix}` : `${tail}${suffix}`;
+/** Short names for the graph: the last folder that says something ("…/csharp-basic/repo/App" is "csharp-basic"),
+ * with the folders after it when two components would read the same. The panel shows the whole name. */
+export function componentLabels(names: string[]): string[] {
+  const split = names.map((name) => {
+    const [path = "", suffix = ""] = name.split(/(?= · \d+$)/);
+    const parts = path.split("/");
+    let at = parts.length - 1;
+    while (at > 0 && GENERIC.has(parts[at] ?? "")) at -= 1;
+    return { parts, at, suffix };
+  });
+  const short = split.map(({ parts, at }) => parts[at] ?? "");
+  return split.map(({ parts, at, suffix }, i) => {
+    const twin = short.some((s, j) => j !== i && s === short[i]);
+    const name = twin ? parts.slice(at).join("/") : short[i];
+    return fit(`${name === "." ? "(root)" : name}${suffix}`);
+  });
+}
+
+function fit(label: string): string {
+  return label.length <= LABEL_MAX ? label : `…${label.slice(label.length - LABEL_MAX + 1)}`;
+}
+
+/** Why a component may show few links: its imports that point nowhere (counted by the service). */
+export function missingLinks(unresolved: number | undefined): string | null {
+  if (!unresolved) return null;
+  return `${unresolved} import${unresolved === 1 ? "" : "s"} not resolved · links may be missing`;
 }

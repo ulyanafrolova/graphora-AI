@@ -690,24 +690,34 @@ def components(ix: GraphIndex, *, include_type_only: bool = True) -> Answer:
     names = _unique([b for _, b in named])
     where = {f: i for i, (c, _) in enumerate(named) for f in c}
     loops = [set(group.files) for group in cycles(ix, include_type_only=include_type_only).groups or ()]
+    unresolved = {f: sum(1 for e in edges if include_type_only or not e.type_only) for f, edges in ix.unresolved.items()}
     comps = tuple(
-        Component(f"component:{i + 1}", names[i], tuple(c), any(loop <= set(c) for loop in loops))
+        Component(
+            f"component:{i + 1}",
+            names[i],
+            tuple(c),
+            any(loop <= set(c) for loop in loops),
+            sum(unresolved.get(f, 0) for f in c),
+        )
         for i, (c, _) in enumerate(named)
     )
     imports: Counter[tuple[int, int]] = Counter()
     heuristic: Counter[tuple[int, int]] = Counter()
-    for source, target in g.edges():
+    routes: dict[tuple[int, int], set[tuple[str, int | None]]] = defaultdict(set)
+    for source, target, data in g.edges(data=True):
         if source in where and target in where and where[source] != where[target]:
             pair = (where[source], where[target])
             imports[pair] += 1
             if ix.link(source, target, include_type_only).confidence == "heuristic":
                 heuristic[pair] += 1
+            routes[pair] |= {(e.target, e.route_line) for e in data["edges"] if e.type == "http_call"}
     links = tuple(
         ComponentLink(
             f"component:{a + 1}",
             f"component:{b + 1}",
             imports[(a, b)],
             heuristic[(a, b)],
+            len(routes[(a, b)]),
             any(any(where[f] == a for f in loop) and any(where[f] == b for f in loop) for loop in loops),
         )
         for a, b in sorted(imports)

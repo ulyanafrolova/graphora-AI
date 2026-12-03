@@ -29,8 +29,32 @@ export const COLOR = {
   selected: "#a371f7",
 };
 
+function dotImage(color: number): string {
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="8" height="8" viewBox="0 0 8 8"><circle cx="4" cy="4" r="4" fill="${paletteColor(color)}"/></svg>`;
+  return `data:image/svg+xml;utf8,${encodeURIComponent(svg)}`;
+}
+
 export function paletteColor(index: number): string {
   return index > 0 ? (PALETTE[(index - 1) % PALETTE.length] ?? COLOR.muted) : COLOR.muted;
+}
+
+// where the dots of a component circle sit, in a 100 × 100 box: they stand for its files, not one dot per file
+const DOTS = [
+  [38, 34],
+  [62, 36],
+  [30, 56],
+  [70, 58],
+  [50, 50],
+  [48, 70],
+];
+
+/** The picture inside a component circle: up to six dots in its colour. */
+export function dotsImage(color: number, files: number): string {
+  const fill = paletteColor(color);
+  const dots = DOTS.slice(0, Math.min(DOTS.length, Math.max(files, 1)))
+    .map(([x, y]) => `<circle cx="${x}" cy="${y}" r="4.5" fill="${fill}"/>`)
+    .join("");
+  return `data:image/svg+xml;utf8,${encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" width="100" height="100" viewBox="0 0 100 100">${dots}</svg>`)}`;
 }
 
 export const STYLE: StylesheetJson = [
@@ -52,29 +76,42 @@ export const STYLE: StylesheetJson = [
     selector: "node.component",
     style: {
       shape: "ellipse",
-      width: "mapData(deps, 0, 400, 46, 150)",
-      height: "mapData(deps, 0, 400, 46, 150)",
+      width: "data(size)",
+      height: "data(size)",
       label: "data(caption)",
       "text-wrap": "wrap",
+      "text-margin-y": 8,
       "font-size": 15,
       "font-weight": "bold",
       "font-family": "-apple-system, Inter, sans-serif",
+      "background-image": "data(dots)",
+      "background-fit": "contain",
     },
   },
-  {
-    selector: "node.expanded",
-    style: { shape: "round-rectangle", "border-style": "dashed", "text-valign": "top", "text-margin-y": -6 },
-  },
+  // a file of an open component: a pill with a dot of its component's colour before the name
   {
     selector: "node.file",
     style: {
       shape: "round-rectangle",
       width: "label",
-      height: 26,
-      padding: "6px",
+      height: 30,
+      padding: "14px",
       "text-valign": "center",
       "text-margin-y": 0,
+      "text-margin-x": 4,
+      "font-family": "-apple-system, Inter, sans-serif",
+      "font-size": 14,
+      "border-width": 1,
+      "border-opacity": 0.7,
+      "background-position-x": "9px",
+      "background-width": "8px",
+      "background-height": "8px",
+      "background-clip": "none",
     },
+  },
+  {
+    selector: "node.file.selected",
+    style: { "font-size": 18, "font-weight": "bold", height: 40, "border-width": 2 },
   },
   {
     selector: "node.external",
@@ -88,6 +125,11 @@ export const STYLE: StylesheetJson = [
       "text-valign": "center",
       "text-margin-y": 0,
     },
+  },
+  // the components around an open one: small dashed circles, the files in the middle matter here
+  {
+    selector: "node.neighbour",
+    style: { width: 64, height: 64, "border-style": "dashed", "font-size": 15, "text-margin-y": 6 },
   },
   { selector: "node.selected", style: { "border-color": COLOR.selected, "border-width": 4 } },
   { selector: "node.impacted", style: { "border-color": COLOR.impact, "border-width": 3 } },
@@ -104,12 +146,41 @@ export const STYLE: StylesheetJson = [
       opacity: 0.85,
     },
   },
+  // links between components: straight and thick like the mockup, the arrow left out
+  {
+    selector: "edge.between",
+    style: {
+      width: "mapData(imports, 1, 30, 2, 9)",
+      "curve-style": "straight",
+      "target-arrow-shape": "none",
+      label: "data(label)",
+      color: COLOR.muted,
+      "font-size": 12,
+      "font-family": "SF Mono, Menlo, monospace",
+      "text-background-color": COLOR.bg,
+      "text-background-opacity": 1,
+      "text-background-padding": "3px",
+    },
+  },
   { selector: "edge.type-only", style: { "line-style": "dotted" } },
   {
     selector: "edge.heuristic",
     style: { "line-style": "dashed", "line-color": COLOR.heuristic, "target-arrow-color": COLOR.heuristic },
   },
   { selector: "edge.cycle", style: { "line-color": COLOR.cycle, "target-arrow-color": COLOR.cycle } },
+  { selector: "edge.between.cycle", style: { color: COLOR.cycle } },
+  {
+    selector: "edge.between.http",
+    style: {
+      "line-style": "dashed",
+      "line-dash-pattern": [8, 5],
+      "line-color": COLOR.heuristic,
+      color: COLOR.heuristic,
+    },
+  },
+  // an open component's links stay in the background until a file is hovered or selected (focus, below)
+  { selector: "edge.quiet", style: { opacity: 0.18 } },
+  { selector: "edge.quiet.cycle", style: { opacity: 0.6 } },
   {
     selector: "edge.impact",
     style: { "line-color": COLOR.impact, "target-arrow-color": COLOR.impact, width: 3, opacity: 1 },
@@ -124,6 +195,8 @@ for (let i = 1; i <= PALETTE.length; i++) {
     style: { "background-color": paletteColor(i), "background-opacity": 0.12, "border-color": paletteColor(i) },
   });
 }
+for (let i = 1; i <= PALETTE.length; i++)
+  STYLE.push({ selector: `node.file[color = ${i}]`, style: { "background-image": dotImage(i) } });
 STYLE.push({
   selector: "node.hotspot",
   style: {
@@ -169,6 +242,7 @@ STYLE.push(
       height: "data(size)",
       padding: "0px",
       "border-width": 0,
+      "background-image": "none",
       "background-opacity": 0.95,
       label: "data(label)",
       "text-valign": "bottom",
@@ -205,6 +279,7 @@ STYLE.push(
   { selector: "edge[?fine].cycle", style: { opacity: 0.55 } },
   // hover or selection: the node, its neighbours and their links stand out, the rest fades
   { selector: "node.faded", style: { opacity: 0.15 } },
+  { selector: "node.hotspot.faded", style: { "underlay-opacity": 0.04 } }, // opacity leaves the glow as it is
   { selector: "node.cluster.faded", style: { opacity: 1 } },
   { selector: "edge.faded", style: { opacity: 0.03 } },
   {
@@ -258,7 +333,5 @@ STYLE.push({
   style: { "border-width": 3, "border-color": COLOR.text, "min-zoomed-font-size": 0, color: COLOR.text },
 });
 STYLE.push({ selector: "node.file[size].impacted", style: { "border-width": 3, "border-color": COLOR.impact } });
-// an open component shows its files; a glow around the whole box only blurs them
-STYLE.push({ selector: "node.expanded.hotspot", style: { "underlay-opacity": 0 } });
 STYLE.push({ selector: "node.selected", style: { "border-color": COLOR.selected, "border-width": 4 } });
 STYLE.push({ selector: "node.impacted", style: { "border-color": COLOR.impact, "border-width": 3 } });

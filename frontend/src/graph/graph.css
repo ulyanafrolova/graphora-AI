@@ -235,3 +235,22 @@ button.link {
   border: 2px solid #f0883e;
   pointer-events: none;
 }
+
+/* why an open component may show few links; read from the service, not computed here */
+.graph-note {
+  position: absolute;
+  top: 12px;
+  left: 12px;
+  z-index: 2;
+  max-width: calc(100% - 24px);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  margin: 0;
+  padding: 6px 10px;
+  font-size: 12px;
+  color: var(--muted);
+  background: var(--panel);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+}

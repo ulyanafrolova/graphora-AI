@@ -2,7 +2,7 @@ import { expect, test } from "vitest";
 
 import type { Answer, GraphDocument } from "@/api/types";
 import { isTest, toElements, type ElementsInput } from "@/graph/elements";
-import { componentLabel } from "@/graph/names";
+import { componentLabels, missingLinks } from "@/graph/names";
 
 type E = { source: string; target: string; confidence?: string; type_only?: boolean; type?: string };
 
@@ -41,8 +41,8 @@ const COMPONENTS = {
     { id: "component:2", name: "b", files: ["file:b/z.py", "file:b/tests/test_z.py"], file_count: 2, has_cycle: false },
   ],
   links: [
-    { source: "component:1", target: "component:2", imports: 3, heuristic: 1, in_cycle: false },
-    { source: "component:2", target: "component:1", imports: 1, heuristic: 0, in_cycle: true },
+    { source: "component:1", target: "component:2", imports: 3, heuristic: 1, http: 2, in_cycle: false },
+    { source: "component:2", target: "component:1", imports: 1, heuristic: 0, http: 0, in_cycle: true },
   ],
 } as unknown as Answer;
 
@@ -79,30 +79,60 @@ test("system level: components and component links", () => {
   const els = toElements(base);
   expect(ids(els, "nodes")).toEqual(["component:1", "component:2"]);
   const nodes = els.filter((e) => !("source" in e.data));
-  expect(nodes[0]?.data).toMatchObject({ label: "a", count: 2, color: 1 });
+  expect(nodes[0]?.data).toMatchObject({ label: "a", count: 2, color: 1, size: 148 });
+  expect(String(nodes[0]?.data.dots)).toMatch(/^data:image\/svg\+xml/);
   expect(nodes[0]?.classes).toContain("cycle");
   const edges = els.filter((e) => "source" in e.data);
-  expect(edges.map((e) => [e.data.source, e.data.target, e.data.imports, e.classes])).toEqual([
-    ["component:1", "component:2", 3, "link heuristic"],
-    ["component:2", "component:1", 1, "link cycle"],
+  expect(edges.map((e) => [e.data.source, e.data.target, e.data.imports, e.data.label, e.classes])).toEqual([
+    ["component:1", "component:2", 3, "HTTP · 2 routes", "link between heuristic http"],
+    ["component:2", "component:1", 1, "cycle", "link between cycle"],
   ]);
 });
 
-test("component level: one component expanded, the others collapsed", () => {
+test("component colours repeat the palette instead of running out", () => {
+  const many = Array.from({ length: 16 }, (_, i) => ({
+    id: `component:${i + 1}`,
+    name: `c${i}`,
+    files: [`file:c${i}/a.py`],
+    file_count: 1,
+    has_cycle: false,
+  }));
+  const els = toElements({ ...base, components: { components: many, links: [] } as unknown as Answer });
+  expect(els.map((e) => e.data.color)).toEqual([1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 1, 2]);
+});
+
+test("system level: circles grow with the square root of the file count", () => {
+  const big = { ...COMPONENTS.components?.[1], file_count: 8 };
+  const els = toElements({
+    ...base,
+    components: { ...COMPONENTS, components: [COMPONENTS.components?.[0], big] } as Answer,
+  });
+  expect(els.filter((e) => !("source" in e.data)).map((e) => e.data.size)).toEqual([98, 148]);
+});
+
+test("component level: the open component's files without a frame, the others collapsed around them", () => {
   const els = toElements({ ...base, level: "component", component: "component:1" });
-  expect(ids(els, "nodes")).toEqual(["component:1", "file:a/x.py", "file:a/y.py", "component:2"]);
+  expect(ids(els, "nodes")).toEqual(["file:a/x.py", "file:a/y.py", "component:2"]);
   const x = els.find((e) => e.data.id === "file:a/x.py");
-  expect(x?.data).toMatchObject({ parent: "component:1", label: "x.py" });
-  expect(els.find((e) => e.data.id === "component:1")?.classes).toContain("expanded");
+  expect(x?.data).toMatchObject({ label: "x.py", color: 1, component: "component:1" });
+  expect(x?.data.parent).toBeUndefined();
+  expect(els.find((e) => e.data.id === "component:2")?.classes).toContain("neighbour");
   const edges = els.filter((e) => "source" in e.data).map((e) => [e.data.source, e.data.target, e.classes]);
   expect(edges).toEqual([
-    ["file:a/x.py", "file:a/x.py", "link type-only"],
-    ["file:a/x.py", "file:a/y.py", "link"],
-    ["file:a/y.py", "file:a/x.py", "link"],
-    ["file:a/x.py", "component:2", "link"],
-    ["file:a/y.py", "component:2", "link heuristic"],
-    ["component:2", "component:1", "link cycle"],
+    ["file:a/x.py", "file:a/x.py", "link quiet type-only"],
+    ["file:a/x.py", "file:a/y.py", "link quiet"],
+    ["file:a/y.py", "file:a/x.py", "link quiet"],
+    ["file:a/x.py", "component:2", "link quiet"],
+    ["file:a/y.py", "component:2", "link quiet heuristic"],
   ]);
+  const other = toElements({ ...base, level: "component", component: "component:2" });
+  const incoming = other.filter((e) => "source" in e.data).map((e) => [e.data.source, e.data.target, e.data.imports]);
+  expect(incoming).toContainEqual(["component:1", "file:b/z.py", 3]);
+  const lonely = { id: "component:3", name: "c", files: ["file:c/w.py"], file_count: 1, has_cycle: false };
+  const three = { ...COMPONENTS, components: [...(COMPONENTS.components ?? []), lonely] } as Answer;
+  expect(
+    ids(toElements({ ...base, components: three, level: "component", component: "component:1" }), "nodes"),
+  ).toEqual(["file:a/x.py", "file:a/y.py", "component:2"]);
 });
 
 const notClusters = (els: ReturnType<typeof toElements>) => els.filter((e) => e.data.kind !== "cluster");
@@ -158,7 +188,6 @@ test("collapsed components show their impact count", () => {
     impact: new Set(["file:b/z.py", "file:b/tests/test_z.py"]),
   });
   expect(els.find((e) => e.data.id === "component:2")?.data.impacted).toBe(2);
-  expect(els.find((e) => e.data.id === "component:1")?.classes).not.toContain("dimmed");
 });
 
 test("is test", () => {
@@ -190,17 +219,35 @@ test("links inside a cycle group are marked", () => {
   expect(cls("file:a/x.py->file:a/y.py")).toBe("link cycle");
   expect(cls("file:a/x.py->file:b/z.py")).toBe("link");
   const inside = toElements({ ...base, level: "component", component: "component:1", cycles });
-  expect(inside.find((e) => e.data.id === "file:a/y.py->file:a/x.py")?.classes).toBe("link cycle");
+  expect(inside.find((e) => e.data.id === "file:a/y.py->file:a/x.py")?.classes).toBe("link quiet cycle");
 });
 
-test("long component names are shortened from the left on the graph", () => {
-  expect(componentLabel("fixtures/repos/csharp-multiproject/repo/src")).toBe("…/csharp-multiproject/repo/src");
-  expect(componentLabel("fixtures/repos/ts-barrels/repo/src/types · 2")).toBe("…/ts-barrels/repo/src/types · 2");
-  expect(componentLabel("backend")).toBe("backend");
-  expect(componentLabel("src/auth · 3")).toBe("src/auth · 3");
-  expect(componentLabel("a-very-long-single-folder-name-without-any-slash-in-it")).toBe(
-    "a-very-long-single-folder-name-without-any-slash-in-it",
-  );
+test("component names on the graph keep the folder that tells them apart", () => {
+  expect(
+    componentLabels([
+      "fixtures/repos/csharp-multiproject/repo",
+      "fixtures/repos/csharp-multiproject/repo/src",
+      "fixtures/repos/ts-barrels/repo/src",
+      "fixtures/repos/ts-barrels/repo/src/types",
+      "backend",
+      "frontend/src",
+      "src/auth · 3",
+      "src",
+      ".",
+      "a-very-long-single-folder-name-without-any-slash-in-it",
+    ]),
+  ).toEqual([
+    "csharp-multiproject/repo",
+    "csharp-multiproject/repo/src",
+    "ts-barrels",
+    "types",
+    "backend",
+    "frontend",
+    "auth · 3",
+    "src",
+    "(root)",
+    "…er-name-without-any-slash-in-it",
+  ]);
 });
 
 test("file level: files sit in a cluster per component, sized by their importers", () => {
@@ -218,4 +265,22 @@ test("file level: files sit in a cluster per component, sized by their importers
   expect(data("file:b/z.py").major).toBe(true);
   expect(els.find((e) => e.data.id === "file:a/x.py->file:b/z.py")?.data.cross).toBe(true);
   expect(els.find((e) => e.data.id === "file:a/x.py->file:a/y.py")?.data.cross).toBe(false);
+});
+
+test("a component with unresolved imports says its links may be missing", () => {
+  expect(missingLinks(0)).toBeNull();
+  expect(missingLinks(1)).toBe("1 import not resolved · links may be missing");
+  expect(missingLinks(142)).toBe("142 imports not resolved · links may be missing");
+});
+
+test("component level: links between files are quiet until a file is in focus, links between components are not", () => {
+  const els = toElements({ ...base, level: "component", component: "component:1" });
+  const cls = (id: string) => els.find((e) => e.data.id === id)?.classes ?? "";
+  expect(cls("file:a/x.py->file:a/y.py")).toContain("quiet");
+  expect(cls("file:a/x.py->component:2")).toContain("quiet");
+  expect(
+    toElements(base)
+      .filter((e) => "source" in e.data)
+      .every((e) => !String(e.classes).includes("quiet")),
+  ).toBe(true);
 });

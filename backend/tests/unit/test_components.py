@@ -55,7 +55,7 @@ def test_two_clusters():
         ("component:2", "b", ["b/y1.py", "b/y2.py", "b/y3.py"], False),
     ]
     assert [c["file_count"] for c in a["components"]] == [3, 3]
-    assert a["links"] == [{"source": "component:1", "target": "component:2", "imports": 1, "heuristic": 0, "in_cycle": False}]
+    assert a["links"] == [{"source": "component:1", "target": "component:2", "imports": 1, "heuristic": 0, "http": 0, "in_cycle": False}]
     assert (a["question"], a["target"], a["options"], a["total"], a["truncated"]) == (
         "components",
         None,
@@ -115,7 +115,7 @@ def test_heuristic_links_counted():
         route_line=1,
     )
     a = answer(doc(CLUSTERS[:-1] + [http]))
-    assert a["links"] == [{"source": "component:2", "target": "component:1", "imports": 1, "heuristic": 1, "in_cycle": False}]
+    assert a["links"] == [{"source": "component:2", "target": "component:1", "imports": 1, "heuristic": 1, "http": 1, "in_cycle": False}]
 
 
 def test_cycle_between_components():
@@ -126,6 +126,21 @@ def test_cycle_between_components():
         ("component:2", "component:1", True),
     ]
 
+
+
+def test_http_routes_counted_once_per_route():
+    def call(source, target, route_line):
+        return Edge(
+            f"file:{source}", f"file:{target}", None, 9, 1, SNAP, "heuristic", "http_route", "js-adapter@0.1.0",
+            "sha256:0000000000000000", type="http_call", route_line=route_line,
+        )
+
+    dense = [edge(f"{d}/{x}.py", f"{d}/{y}.py", line=n) for d in "ab" for x, y in ("pq", "qr", "pr") for n in (1, 2, 3)]
+    calls = [call("b/p.py", "a/p.py", 1), call("b/q.py", "a/p.py", 1), call("b/r.py", "a/q.py", 4)]
+    assert answer(doc(dense + calls))["links"] == [
+        {"source": "component:2", "target": "component:1", "imports": 3, "heuristic": 3, "http": 2, "in_cycle": False}
+    ]
+    assert answer(doc(CLUSTERS))["links"][0]["http"] == 0
 
 def test_type_only_links():
     edges = CLUSTERS[:-1] + [edge("a/x1.py", "b/y1.py", line=3, type_only=True)]
@@ -147,3 +162,11 @@ def test_names():
         "src · 3",
     ]
     assert names([["web/a.py"], ["web/b.py"], ["api/c.py"]]) == ["web", "web · 2", "api"]
+
+
+def test_unresolved_imports_counted_per_component():
+    gone = edge("a/x1.py", "unresolved:python:gone", line=4, confidence="unresolved", reason="not_found")
+    hidden = edge("b/y1.py", "unresolved:python:old", line=5, confidence="unresolved", reason="not_found", type_only=True)
+    d = doc(CLUSTERS + [gone, hidden], unresolved=("unresolved:python:gone", "unresolved:python:old"))
+    assert [c["unresolved"] for c in answer(d)["components"]] == [1, 1]
+    assert [c["unresolved"] for c in answer(d, include_type_only=False)["components"]] == [1, 0]
