@@ -258,6 +258,12 @@ test("component names on the graph keep the folder that tells them apart", () =>
     "(root)",
     "…er-name-without-any-slash-in-it",
   ]);
+  expect(componentLabels(["src/modules/auth", "src/shared/auth", "src/modules/billing", "src/modules · 2"])).toEqual([
+    "modules/auth",
+    "shared/auth",
+    "billing",
+    "modules · 2",
+  ]);
 });
 
 test("file level: files sit in a cluster per component, sized by their importers", () => {
