@@ -195,6 +195,7 @@ class Component:
     name: str
     files: tuple[str, ...]
     has_cycle: bool
+    unresolved: int = 0  # imports of its files that point nowhere: why a component may show no links
 
     def to_dict(self) -> dict[str, Any]:
         return {
@@ -203,6 +204,7 @@ class Component:
             "files": list(self.files),
             "file_count": len(self.files),
             "has_cycle": self.has_cycle,
+            "unresolved": self.unresolved,
         }
 
 
@@ -212,6 +214,7 @@ class ComponentLink:
     target: str
     imports: int
     heuristic: int
+    http: int  # routes called across the link, one per route however many calls
     in_cycle: bool
 
     def to_dict(self) -> dict[str, Any]:
@@ -220,6 +223,7 @@ class ComponentLink:
             "target": self.target,
             "imports": self.imports,
             "heuristic": self.heuristic,
+            "http": self.http,
             "in_cycle": self.in_cycle,
         }
 

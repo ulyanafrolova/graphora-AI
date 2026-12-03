@@ -1,7 +1,6 @@
 import { useComponents, useCycles, useOverview, type Snapshot } from "@/api/queries";
 import { shortSnapshot } from "@/shell/Header";
-
-const thousands = (n: number | undefined) => (n === undefined ? "…" : String(n).replace(/\B(?=(\d{3})+(?!\d))/g, " "));
+import { thousands } from "@/shell/format";
 
 export function OverviewPanel({ snapshot }: { snapshot: Snapshot }) {
   const overview = useOverview(snapshot);
@@ -40,7 +39,7 @@ export function OverviewPanel({ snapshot }: { snapshot: Snapshot }) {
       </ul>
       <div className="label">Legend</div>
       <ul className="plain">
-        <li>node size = number of dependents</li>
+        <li>circle size = number of files</li>
         <li>
           <span className="hot-dot" /> hotspot (churn × centrality)
         </li>
