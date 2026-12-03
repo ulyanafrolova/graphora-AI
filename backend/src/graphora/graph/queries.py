@@ -688,40 +688,56 @@ def _projects(ix: GraphIndex) -> list[str]:
     return sorted(roots, key=lambda r: (-(r.count("/") + (r != "")), r))
 
 
-def _code_groups(code: list[str], root: str, weights: Counter[tuple[str, str]]) -> list[tuple[list[str], str]]:
-    """Louvain communities of one project's files, then its unlinked files by folder below the project."""
+OPEN_ABOVE = 40  # a folder with more non-test files is opened into its subfolders (specs/023-module-components)
+SMALLEST = 3  # a subfolder with fewer files stays with its folder's own files
+
+
+def _louvain(code: list[str], weights: Counter[tuple[str, str]]) -> list[list[str]]:
+    """Louvain communities of the files, each unlinked file with the community of its first linked neighbour in path
+    order, else in one community of the unlinked files."""
     members = set(code)
-    pairs = sorted(p for p in weights if p[0] in members and p[1] in members)  # tests of the project are not members
     undirected = nx.Graph()
-    undirected.add_nodes_from(sorted({n for pair in pairs for n in pair}))
-    for (a, b) in pairs:
+    undirected.add_nodes_from(code)
+    for (a, b) in sorted(p for p in weights if p[0] in members and p[1] in members):
         undirected.add_edge(a, b, weight=weights[(a, b)])
-    linked = sorted(
-        (sorted(c) for c in nx.community.louvain_communities(undirected, weight="weight", resolution=1, seed=0)),
-        key=lambda c: c[0],
-    )
-    paths = lambda ids: [i.removeprefix("file:") for i in ids]  # noqa: E731
-    bases = [_base_name(paths(c)) for c in linked]
-    groups: list[list[str]] = [list(c) for c in linked]
-    leftovers: dict[str, list[str]] = defaultdict(list)
+    linked = undirected.subgraph(n for n in code if undirected.degree(n) > 0)
+    found = nx.community.louvain_communities(linked, weight="weight", resolution=1, seed=0) if linked else []
+    out = sorted((sorted(c) for c in found), key=lambda c: c[0])
+    lone = sorted(n for n in code if undirected.degree(n) == 0)
+    return out + ([lone] if lone else [])
+
+
+def _folder_groups(
+    code: list[str], folder: str, weights: Counter[tuple[str, str]], opened: bool
+) -> list[tuple[list[str], str]]:
+    """Files of one folder as components (specs/023-module-components FR-001–FR-003): kept whole up to OPEN_ABOVE
+    files unless the folder is the top or the only big subfolder of the top, else opened into its subfolders."""
+    if not opened and len(code) <= OPEN_ABOVE:
+        return [(sorted(code), folder or ".")]
+    depth = folder.count("/") + 1 if folder else 0
+    subs: dict[str, list[str]] = defaultdict(list)
+    rest: list[str] = []
     for node in code:
-        if node in undirected:
-            continue
-        path = node.removeprefix("file:")
-        folder = "/".join(_folder(path)) or "."
-        homes = [i for i, b in enumerate(bases) if b == "." or folder == b or folder.startswith(b + "/")]
-        if homes:
-            groups[max(homes, key=lambda i: (len(bases[i]) if bases[i] != "." else 0, -i))].append(node)
-        else:
-            parts = _folder(path[len(root) + 1 :] if root else path)
-            leftovers[parts[0] if parts else "."].append(node)
-    out = [(sorted(c), b) for c, b in zip(groups, bases, strict=True)]
-    return out + [(sorted(c), _base_name(paths(c))) for _, c in sorted(leftovers.items())]
+        parts = node.removeprefix("file:").split("/")
+        (subs[parts[depth]] if len(parts) > depth + 1 else rest).append(node)
+    big = sorted(name for name, files in subs.items() if len(files) >= SMALLEST)
+    rest += [n for name, files in subs.items() if name not in big for n in files]
+    if not big:
+        if len(code) <= OPEN_ABOVE:
+            return [(sorted(code), folder or ".")]
+        return [(c, folder or ".") for c in _louvain(sorted(code), weights)]
+    out: list[tuple[list[str], str]] = []
+    for name in big:
+        out += _folder_groups(subs[name], f"{folder}/{name}" if folder else name, weights, opened and len(big) == 1)
+    if rest:
+        out.append((sorted(rest), folder or "."))
+    return out
 
 
 def components(ix: GraphIndex, *, include_type_only: bool = True) -> Answer:
-    """Files grouped by Louvain community detection with a fixed seed (specs/019-frontend research § R3), inside each
-    project, with each project's tests in a component of their own (specs/022-components)."""
+    """Files grouped by their folders inside each project (specs/023-module-components), by Louvain communities with a
+    fixed seed only in big flat folders (specs/019-frontend research § R3), with each project's tests in a component
+    of their own (specs/022-components)."""
     g = _links(ix, include_type_only)
     files = sorted(n for n in ix.nodes if n.startswith("file:"))
     weights: Counter[tuple[str, str]] = Counter()
@@ -741,7 +757,7 @@ def components(ix: GraphIndex, *, include_type_only: bool = True) -> Answer:
         apart = set(tests)
         code = [f for f in own if f not in apart]
         if code:
-            named += _code_groups(code, root, inside[root])
+            named += _folder_groups(code, root, inside[root], opened=root == "")
         if tests:
             test_project = root and _is_test(root + "/x")  # a project that is itself a test project
             named.append((tests, root if test_project else f"{root}/tests" if root else "tests"))
