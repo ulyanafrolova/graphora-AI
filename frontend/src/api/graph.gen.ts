@@ -62,7 +62,9 @@ export type Edge = {
     | "package_prefix"
     | "msbuild_condition"
     | "not_csharp"
-    | "http_route";
+    | "http_route"
+    | "other_project"
+    | "nearest_root";
   extractor: string;
   snippet_hash: string;
   directive?: "using" | "using_static" | "using_alias";
@@ -80,7 +82,7 @@ export type CoverageFile = {
  * Schema version 9. Commit-pinned dependency graph with provenance on every edge. Python, TypeScript, JavaScript and C#.
  */
 export interface GraphoraGraphDocument {
-  schema_version: 9;
+  schema_version: 10;
   snapshot: Snapshot;
   extractors: {
     [k: string]: string;

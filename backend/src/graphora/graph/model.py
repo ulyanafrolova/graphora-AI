@@ -21,8 +21,11 @@ UnresolvedReason = Literal[
     "ambiguous",
     "msbuild_property",
     "not_csharp",
+    "other_project",  # 020: the module is only in a project the importing project does not declare
 ]
-HeuristicReason = Literal["namespace_spread", "partial_type", "package_prefix", "msbuild_condition", "http_route"]
+HeuristicReason = Literal[
+    "namespace_spread", "partial_type", "package_prefix", "msbuild_condition", "http_route", "nearest_root"  # 020
+]
 Reason = Literal[UnresolvedReason, HeuristicReason]
 Status = Literal["analyzed", "detected_only", "not_code"]
 Flag = Literal["parse_error", "unreadable", "ambiguous_project"]

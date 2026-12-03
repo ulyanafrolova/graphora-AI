@@ -159,10 +159,20 @@ test("collapsed components show their impact count", () => {
 });
 
 test("is test", () => {
-  for (const p of ["tests/a.py", "src/test/b.ts", "a/__tests__/c.ts", "a/x_test.go", "a/x.test.ts", "a/x.spec.tsx"]) {
+  for (const p of [
+    "tests/a.py",
+    "src/test/b.ts",
+    "a/__tests__/c.ts",
+    "a/x_test.go",
+    "a/x.test.ts",
+    "a/x.spec.tsx",
+    "a/test_x.py",
+    "src/App.Tests/A.cs",
+  ]) {
     expect(isTest(p)).toBe(true);
   }
-  for (const p of ["src/testing.py", "contest.py", "latest/a.py"]) expect(isTest(p)).toBe(false);
+  for (const p of ["src/testing.py", "contest.py", "latest/a.py", "a/attest.ts", "src/Tests.cs", "test_x.ts"])
+    expect(isTest(p)).toBe(false);
 });
 
 test("no links and one file", () => {

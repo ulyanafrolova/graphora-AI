@@ -6,7 +6,6 @@ import { componentLabel } from "./names";
 import type { Answer, Component, GraphDocument } from "@/api/types";
 import type { Hidden, Level } from "@/state/route";
 
-
 export interface ElementsInput {
   level: Level;
   component: string | null;
@@ -19,7 +18,8 @@ export interface ElementsInput {
   hot?: Set<string>;
 }
 
-const TEST = /(^|\/)(tests?|__tests__)\/|(_test|\.test|\.spec)\./;
+// the same rule as `_is_test` in backend/src/graphora/graph/queries.py (specs/022-components FR-002)
+const TEST = /(^|\/)(tests?|__tests__|[^/]*\.Tests)\/|(_test|\.test|\.spec)\.|(^|\/)test_[^/]*\.py$/;
 
 export function isTest(path: string): boolean {
   return TEST.test(path);

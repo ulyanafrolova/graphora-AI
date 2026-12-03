@@ -84,6 +84,19 @@ def test_broken_tsconfig_warns_and_succeeds(tmp_path):
     assert coverage["tsconfig.json"]["flags"] == ["parse_error"]
 
 
+def test_broken_python_project_file_warns_and_succeeds(tmp_path):
+    (tmp_path / "pyproject.toml").write_text("[project\n")
+    (tmp_path / "setup.cfg").write_text("no section\n")
+    (tmp_path / "a.py").write_text("import b\n")
+    (tmp_path / "b.py").write_text("")
+    code, out, err = run_analyze(tmp_path)
+    assert code == 0, err
+    assert "graphora: warning: ignoring the settings in pyproject.toml: not valid TOML" in err
+    assert "graphora: warning: ignoring the settings in setup.cfg: not a valid INI file" in err
+    doc = json.loads(out)
+    assert [e["target"] for e in doc["edges"]] == ["file:b.py"]
+
+
 def test_broken_csproj_warns_and_succeeds(tmp_path):
     """007 contracts/cli.md: a malformed or DOCTYPE project file is a warning, not an error."""
     (tmp_path / "A").mkdir()

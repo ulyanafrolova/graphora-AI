@@ -10,6 +10,7 @@
   "dotnet-types@10.0.0": "34b613bf273fdc37",
   "history-reader@1.0.0": "e760a7c7cb5f1735",
   "http-bridge@0.1.0": "e9faf8427c442aea",
+  "http-bridge@0.2.0": "ef2f3a094142d4bd",
   "js-adapter@0.2.0": "304728d2dfb0086c",
   "js-adapter@0.3.0": "a046826277e80e6a",
   "js-resolver@0.2.0": "9649adb21d4b1e91",
@@ -20,6 +21,7 @@
   "python-adapter@0.5.0": "149d0621971a069c",
   "python-resolver@0.2.0": "943cf01a00722f15",
   "python-resolver@0.3.0": "690fc5c29d23c96a",
+  "python-resolver@0.4.0": "d5b486889884af08",
   "python-stdlib@3.14.0": "0c38532c2850724d",
   "sln-reader@0.1.0": "ceb33d1429319175"
 }
