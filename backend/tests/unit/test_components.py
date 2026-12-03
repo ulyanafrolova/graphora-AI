@@ -191,15 +191,15 @@ def test_tests_are_their_own_component_per_project():
     )
     a = answer(d)
     assert groups(a) == [
-        ("backend", ["backend/src/app/a.py", "backend/src/app/b.py"]),
+        ("backend/src/app", ["backend/src/app/a.py", "backend/src/app/b.py"]),
         ("backend/tests", ["backend/src/app/c_test.py", "backend/tests/conftest.py", "backend/tests/test_a.py"]),
-        (".", ["lib/core.py"]),
+        ("lib", ["lib/core.py"]),
         ("tests", ["lib/test_lib.py"]),
         ("web/tests", ["web/__tests__/z.ts", "web/e2e/w.spec.tsx", "web/src/x.test.ts"]),
-        ("web", ["web/src/x.ts", "web/src/y.ts"]),
+        ("web/src", ["web/src/x.ts", "web/src/y.ts"]),
     ]
     names = {c["id"]: c["name"] for c in a["components"]}
-    assert ("backend/tests", "backend") in {(names[link["source"]], names[link["target"]]) for link in a["links"]}
+    assert ("backend/tests", "backend/src/app") in {(names[link["source"]], names[link["target"]]) for link in a["links"]}
 
 
 def test_is_test():
@@ -278,9 +278,9 @@ def test_a_big_folder_opens_into_its_subfolders():
         "src",
         "src/modules/billing",
         "src/modules",
-        "src/modules/menu",
+        "src/modules/menu/api/dto",
         "src/modules/orders",
-        "src/shared",
+        "src/shared/ai",
     ]
     by_name = dict(groups(answer(doc(links, files))))
     assert by_name["."] == ["jest.config.js"]

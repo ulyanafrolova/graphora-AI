@@ -7,12 +7,14 @@ queries.components(ix: GraphIndex, *, include_type_only: bool = True) -> Answer
 queries.cycles(ix, *, include_type_only=True, limit=None, level="file") -> Answer   # each file-level group gains `suggested_cut`
 ```
 
-How components are made (022):
+How components are made (022, 023):
 - files belong to the nearest project: the top, or a folder with `pyproject.toml`, `setup.cfg`, `setup.py`,
   `package.json` or a `*.csproj`;
 - each project's test files form one component `<project>/tests`;
-- the other files are grouped by Louvain inside their project, and unlinked files by folder below the project;
-- a name is the common folder, made deeper while one subfolder holds more than half of the files.
+- the other files follow the folders: a folder of 40 or fewer of them is one component named by the deepest folder
+  holding them all; a bigger folder (and always the top of the analyzed folder) is opened into its subfolders of 3 or
+  more files, and its own files with the smaller subfolders form one component named by the folder (`.` at the top);
+- a big folder with nothing to open is split by Louvain (fixed seed), named by the folder with ` · N`.
 
 `components` answer (`results.dumps`, abbreviated):
 

@@ -692,6 +692,15 @@ OPEN_ABOVE = 40  # a folder with more non-test files is opened into its subfolde
 SMALLEST = 3  # a subfolder with fewer files stays with its folder's own files
 
 
+def _common(nodes: list[str]) -> str:
+    """The deepest folder holding all the files (`.` at the top)."""
+    folders = [_folder(n.removeprefix("file:")) for n in nodes]
+    common = folders[0]
+    for f in folders[1:]:
+        common = common[: next((i for i, (x, y) in enumerate(zip(common, f, strict=False)) if x != y), min(len(common), len(f)))]
+    return "/".join(common) or "."
+
+
 def _louvain(code: list[str], weights: Counter[tuple[str, str]]) -> list[list[str]]:
     """Louvain communities of the files, each unlinked file with the community of its first linked neighbour in path
     order, else in one community of the unlinked files."""
@@ -713,7 +722,7 @@ def _folder_groups(
     """Files of one folder as components (specs/023-module-components FR-001–FR-003): kept whole up to OPEN_ABOVE
     files unless the folder is the top or the only big subfolder of the top, else opened into its subfolders."""
     if not opened and len(code) <= OPEN_ABOVE:
-        return [(sorted(code), folder or ".")]
+        return [(sorted(code), _common(code))]
     depth = folder.count("/") + 1 if folder else 0
     subs: dict[str, list[str]] = defaultdict(list)
     rest: list[str] = []
@@ -724,7 +733,7 @@ def _folder_groups(
     rest += [n for name, files in subs.items() if name not in big for n in files]
     if not big:
         if len(code) <= OPEN_ABOVE:
-            return [(sorted(code), folder or ".")]
+            return [(sorted(code), _common(code))]
         return [(c, folder or ".") for c in _louvain(sorted(code), weights)]
     out: list[tuple[list[str], str]] = []
     for name in big:
