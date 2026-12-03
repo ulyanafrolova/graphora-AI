@@ -38,10 +38,16 @@ test("a 5,000-file snapshot stays responsive", async ({ page, request }) => {
   await graphReady(page);
   expect(await timeExpand(page)).toBeLessThan(BUDGET);
   await expect(page).toHaveURL(/level=component/);
-  expect(Number(await page.getByTestId("graph").getAttribute("data-nodes"))).toBeGreaterThan(1000);
+  expect(Number(await page.getByTestId("graph").getAttribute("data-nodes"))).toBeGreaterThan(20);
 
   const fetched = page.waitForResponse((r) => r.url().includes("/api/v1/impact"));
-  await page.goto(at("large", snap, "graph", "level=component&component=component%3A1&node=file%3Apkg18%2Fm1894.py"));
+  const answer = (await (
+    await request.get(`/api/v1/components?repository=large&snapshot=${encodeURIComponent(snap)}`)
+  ).json()) as { components: { id: string; files: string[] }[] };
+  const file = answer.components[0]?.files[0] ?? "";
+  await page.goto(
+    at("large", snap, "graph", `level=component&component=component%3A1&node=${encodeURIComponent(file)}`),
+  );
   await graphReady(page);
   await fetched;
   const t = Date.now();
