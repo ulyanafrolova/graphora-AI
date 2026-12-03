@@ -307,3 +307,27 @@ test("component level: links between files are quiet until a file is in focus, l
       .every((e) => !String(e.classes).includes("quiet")),
   ).toBe(true);
 });
+
+test("component level: files of an open component sit in a box per subfolder", () => {
+  const files = ["m/billing/api/a.ts", "m/billing/api/b.ts", "m/billing/app/c.ts", "m/billing/billing.module.ts"];
+  const components = {
+    components: [{ id: "component:1", name: "m/billing", files: files.map((f) => `file:${f}`), file_count: 4 }],
+    links: [],
+  } as unknown as Answer;
+  const els = toElements({ ...base, level: "component", component: "component:1", components, graph: doc(files, []) });
+  const boxes = els.filter((e) => e.data.kind === "box").map((e) => [e.data.id, e.data.label, e.classes]);
+  expect(boxes).toEqual([
+    ["box:component:1:api", "api", "box"],
+    ["box:component:1:app", "app", "box"],
+  ]);
+  const parent = (id: string) => els.find((e) => e.data.id === id)?.data.parent;
+  expect(files.map((f) => parent(`file:${f}`))).toEqual([
+    "box:component:1:api",
+    "box:component:1:api",
+    "box:component:1:app",
+    undefined,
+  ]);
+  // one subfolder only: nothing to tell apart, no box
+  const single = toElements({ ...base, level: "component", component: "component:2" });
+  expect(single.filter((e) => e.data.kind === "box")).toEqual([]);
+});
