@@ -1,0 +1,96 @@
+{
+  "snapshot_kind": "content",
+  "nodes": [
+    {"id": "file:app/__init__.py", "kind": "file", "language": "python", "definitions": []},
+    {"id": "file:app/db.py", "kind": "file", "language": "python", "definitions": []},
+    {"id": "file:libs/broken/main.py", "kind": "file", "language": "python", "definitions": []},
+    {"id": "file:libs/broken/util.py", "kind": "file", "language": "python", "definitions": [
+      {"kind": "function", "name": "f", "line": 1}
+    ]},
+    {"id": "file:libs/reports/reports.py", "kind": "file", "language": "python", "definitions": [
+      {"kind": "function", "name": "monthly", "line": 1}
+    ]},
+    {"id": "file:libs/shared/lib/shared/__init__.py", "kind": "file", "language": "python", "definitions": []},
+    {"id": "file:libs/shared/lib/shared/money.py", "kind": "file", "language": "python", "definitions": [
+      {"kind": "function", "name": "cents", "line": 1}
+    ]},
+    {"id": "file:scripts/helpers.py", "kind": "file", "language": "python", "definitions": []},
+    {"id": "file:scripts/legacy/loop/__init__.py", "kind": "file", "language": "python", "definitions": []},
+    {"id": "file:scripts/legacy/loop/a.py", "kind": "file", "language": "python", "definitions": []},
+    {"id": "file:scripts/legacy/loop/b.py", "kind": "file", "language": "python", "definitions": []},
+    {"id": "file:scripts/run.py", "kind": "file", "language": "python", "definitions": []},
+    {"id": "file:services/billing/src/app/__init__.py", "kind": "file", "language": "python", "definitions": []},
+    {"id": "file:services/billing/src/app/api.py", "kind": "file", "language": "python", "definitions": []},
+    {"id": "file:services/billing/src/app/db.py", "kind": "file", "language": "python", "definitions": []},
+    {"id": "file:services/billing/tests/test_api.py", "kind": "file", "language": "python", "definitions": []},
+    {"id": "file:services/users/accounts.py", "kind": "file", "language": "python", "definitions": [
+      {"kind": "function", "name": "lookup", "line": 1}
+    ]},
+    {"id": "file:services/users/app/__init__.py", "kind": "file", "language": "python", "definitions": []},
+    {"id": "file:services/users/app/db.py", "kind": "file", "language": "python", "definitions": []},
+    {"id": "file:services/users/app/main.py", "kind": "file", "language": "python", "definitions": []},
+    {"id": "file:services/users/tools/source/toolkit/__init__.py", "kind": "file", "language": "python", "definitions": []},
+    {"id": "file:services/users/tools/source/toolkit/cli.py", "kind": "file", "language": "python", "definitions": []},
+    {"id": "file:services/users/tools/source/toolkit/core.py", "kind": "file", "language": "python", "definitions": []},
+    {"id": "unresolved:python:..up", "kind": "unresolved", "ecosystem": "python"},
+    {"id": "unresolved:python:app", "kind": "unresolved", "ecosystem": "python"},
+    {"id": "unresolved:python:reports", "kind": "unresolved", "ecosystem": "python"}
+  ],
+  "edges": [
+    {"source": "file:libs/broken/main.py", "line": 1, "type": "imports", "form": "static", "target": "file:libs/broken/util.py", "symbol": "f", "confidence": "resolved", "reason": null},
+
+    {"source": "file:scripts/legacy/loop/a.py", "line": 1, "type": "imports", "form": "static", "target": "file:scripts/legacy/loop/b.py", "symbol": "b", "confidence": "heuristic", "reason": "nearest_root"},
+    {"source": "file:scripts/run.py", "line": 1, "type": "imports", "form": "static", "target": "file:scripts/helpers.py", "symbol": null, "confidence": "heuristic", "reason": "nearest_root"},
+    {"source": "file:scripts/run.py", "line": 2, "type": "imports", "form": "static", "target": "file:app/db.py", "symbol": null, "confidence": "resolved", "reason": null},
+
+    {"source": "file:services/billing/src/app/api.py", "line": 1, "type": "imports", "form": "static", "target": "file:services/billing/src/app/db.py", "symbol": "session", "confidence": "resolved", "reason": null},
+    {"source": "file:services/billing/src/app/api.py", "line": 2, "type": "imports", "form": "static", "target": "file:libs/shared/lib/shared/money.py", "symbol": "cents", "confidence": "resolved", "reason": null},
+    {"source": "file:services/billing/src/app/api.py", "line": 3, "type": "imports", "form": "static", "target": "file:services/users/accounts.py", "symbol": null, "confidence": "resolved", "reason": null},
+    {"source": "file:services/billing/src/app/api.py", "line": 4, "type": "imports", "form": "static", "target": "file:services/billing/src/app/db.py", "symbol": "db", "confidence": "resolved", "reason": null},
+    {"source": "file:services/billing/src/app/api.py", "line": 5, "type": "imports", "form": "static", "target": "unresolved:python:..up", "symbol": "nothing", "confidence": "unresolved", "reason": "relative_beyond_top"},
+    {"source": "file:services/billing/tests/test_api.py", "line": 1, "type": "imports", "form": "static", "target": "file:services/billing/src/app/api.py", "symbol": "session", "confidence": "resolved", "reason": null},
+
+    {"source": "file:services/users/app/main.py", "line": 1, "type": "imports", "form": "static", "target": "file:services/users/app/db.py", "symbol": "session", "confidence": "resolved", "reason": null},
+    {"source": "file:services/users/app/main.py", "line": 2, "type": "imports", "form": "static", "target": "unresolved:python:reports", "symbol": "monthly", "confidence": "unresolved", "reason": "other_project"},
+    {"source": "file:services/users/tools/source/toolkit/cli.py", "line": 1, "type": "imports", "form": "static", "target": "file:services/users/tools/source/toolkit/core.py", "symbol": "core", "confidence": "resolved", "reason": null},
+    {"source": "file:services/users/tools/source/toolkit/cli.py", "line": 2, "type": "imports", "form": "static", "target": "unresolved:python:app", "symbol": null, "confidence": "unresolved", "reason": "other_project"}
+  ],
+  "coverage": [
+    {"path": "app/__init__.py", "language": "python", "status": "analyzed", "flags": []},
+    {"path": "app/db.py", "language": "python", "status": "analyzed", "flags": []},
+    {"path": "libs/broken/main.py", "language": "python", "status": "analyzed", "flags": []},
+    {"path": "libs/broken/pyproject.toml", "language": "python", "status": "not_code", "flags": ["parse_error"]},
+    {"path": "libs/broken/util.py", "language": "python", "status": "analyzed", "flags": []},
+    {"path": "libs/reports/reports.py", "language": "python", "status": "analyzed", "flags": []},
+    {"path": "libs/reports/setup.cfg", "language": "python", "status": "not_code", "flags": []},
+    {"path": "libs/shared/lib/shared/__init__.py", "language": "python", "status": "analyzed", "flags": []},
+    {"path": "libs/shared/lib/shared/money.py", "language": "python", "status": "analyzed", "flags": []},
+    {"path": "libs/shared/pyproject.toml", "language": "python", "status": "not_code", "flags": []},
+    {"path": "pyproject.toml", "language": "python", "status": "not_code", "flags": []},
+    {"path": "scripts/helpers.py", "language": "python", "status": "analyzed", "flags": []},
+    {"path": "scripts/legacy/loop/__init__.py", "language": "python", "status": "analyzed", "flags": []},
+    {"path": "scripts/legacy/loop/a.py", "language": "python", "status": "analyzed", "flags": []},
+    {"path": "scripts/legacy/loop/b.py", "language": "python", "status": "analyzed", "flags": []},
+    {"path": "scripts/run.py", "language": "python", "status": "analyzed", "flags": []},
+    {"path": "services/billing/pyproject.toml", "language": "python", "status": "not_code", "flags": []},
+    {"path": "services/billing/src/app/__init__.py", "language": "python", "status": "analyzed", "flags": []},
+    {"path": "services/billing/src/app/api.py", "language": "python", "status": "analyzed", "flags": []},
+    {"path": "services/billing/src/app/db.py", "language": "python", "status": "analyzed", "flags": []},
+    {"path": "services/billing/tests/test_api.py", "language": "python", "status": "analyzed", "flags": []},
+    {"path": "services/users/accounts.py", "language": "python", "status": "analyzed", "flags": []},
+    {"path": "services/users/app/__init__.py", "language": "python", "status": "analyzed", "flags": []},
+    {"path": "services/users/app/db.py", "language": "python", "status": "analyzed", "flags": []},
+    {"path": "services/users/app/main.py", "language": "python", "status": "analyzed", "flags": []},
+    {"path": "services/users/pyproject.toml", "language": "python", "status": "not_code", "flags": []},
+    {"path": "services/users/tools/pyproject.toml", "language": "python", "status": "not_code", "flags": []},
+    {"path": "services/users/tools/source/toolkit/__init__.py", "language": "python", "status": "analyzed", "flags": []},
+    {"path": "services/users/tools/source/toolkit/cli.py", "language": "python", "status": "analyzed", "flags": []},
+    {"path": "services/users/tools/source/toolkit/core.py", "language": "python", "status": "analyzed", "flags": []}
+  ],
+  "skipped": [],
+  "history": {
+    "status": "not_available", "reason": "no_git", "commit": null, "window_start": null, "newest": null,
+    "oldest": null, "commits_read": 0, "merges_skipped": 0, "shallow_skipped": 0, "local_changes": false,
+    "files": []
+  }
+}

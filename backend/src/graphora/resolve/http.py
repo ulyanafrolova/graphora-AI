@@ -19,7 +19,7 @@ from graphora.graph.model import Edge, UnresolvedNode
 from graphora.graph.serialize import snippet_hash
 from graphora.resolve import python as py_resolve
 
-HTTP_VERSION = "0.1.0"
+HTTP_VERSION = "0.2.0"  # 0.2.0: route imports resolved per Python project (020)
 EXTRACTOR = f"http-bridge@{HTTP_VERSION}"
 PARAM = "*"
 _PARAM_SEGMENT = re.compile(r"\{[^{}]*\}|<[^<>]*>")
@@ -90,7 +90,7 @@ def _locals(path: str, facts: Any, index: py_resolve.ModuleIndex) -> dict[str, t
                 out[alias if alias is not None else name] = (file, None)
             elif target.symbol is not None:
                 base = _from_module(path, record, index)
-                module = index.modules.get(f"{base}.{name}") if base else None
+                module = index.module(path, f"{base}.{name}") if base else None
                 out[local] = (file, None) if module == file else (file, target.symbol)
     return out
 
@@ -98,8 +98,8 @@ def _locals(path: str, facts: Any, index: py_resolve.ModuleIndex) -> dict[str, t
 class _Routers:
     """Routers and apps with their mounts, resolved across files."""
 
-    def __init__(self, py_facts: dict[str, Any]) -> None:
-        index = py_resolve.build_index(sorted(py_facts))
+    def __init__(self, py_facts: dict[str, Any], index: py_resolve.ModuleIndex | None = None) -> None:
+        index = index if index is not None else py_resolve.build_index(sorted(py_facts))
         self.declared: dict[tuple[str, str], Any] = {}
         self.locals: dict[str, dict[str, tuple[str, str | None]]] = {}
         self.unknown: set[tuple[str, str]] = set()  # routers with a mount that could not be followed
@@ -156,8 +156,8 @@ class _Routers:
         return sorted(set(out))
 
 
-def routes(py_facts: dict[str, Any]) -> list[Route]:
-    routers = _Routers(py_facts)
+def routes(py_facts: dict[str, Any], index: py_resolve.ModuleIndex | None = None) -> list[Route]:
+    routers = _Routers(py_facts, index)
     out: list[Route] = []
     for path, facts in sorted(py_facts.items()):
         for fact in facts.routes if facts is not None else ():
@@ -249,7 +249,9 @@ class RouteTree:
         return [route for node in nodes for route in node.get(None, ())]
 
 
-def bridge(py_facts: dict[str, Any], js_facts: dict[str, Any], snapshot: str) -> tuple[list[Edge], list[UnresolvedNode]]:
+def bridge(
+    py_facts: dict[str, Any], js_facts: dict[str, Any], snapshot: str, index: py_resolve.ModuleIndex | None = None
+) -> tuple[list[Edge], list[UnresolvedNode]]:
     """HTTP edges and the unresolved nodes they point to."""
     calls = []
     for path, facts in sorted(js_facts.items()):
@@ -259,7 +261,7 @@ def bridge(py_facts: dict[str, Any], js_facts: dict[str, Any], snapshot: str) ->
             calls.append(Call(path, fact.method, call_segments(fact, facts.constants), fact.line, fact.column, fact.text))
     if not calls:
         return [], []
-    tree = RouteTree(routes(py_facts))
+    tree = RouteTree(routes(py_facts, index))
     edges: list[Edge] = []
     nodes: dict[str, UnresolvedNode] = {}
     for call in calls:

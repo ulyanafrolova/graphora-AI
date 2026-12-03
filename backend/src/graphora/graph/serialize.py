@@ -22,7 +22,7 @@ from graphora.graph.model import (
     UnresolvedNode,
 )
 
-SCHEMA_VERSION = 9  # 8: history (014); 9: http_call edges (015)
+SCHEMA_VERSION = 10  # 8: history (014); 9: http_call edges (015); 10: Python source root reasons (020)
 
 
 def _sha16(text: str) -> str:

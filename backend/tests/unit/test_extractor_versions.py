@@ -27,7 +27,7 @@ LOCK = Path(__file__).with_name("extractor_versions.json")
 COMPONENTS = {
     "python-adapter": (python.VERSION, ["adapters/python/*.py", "adapters/position.py"], ["tree-sitter", "tree-sitter-python"]),
     "js-adapter": (js.VERSION, ["adapters/js/*.py", "adapters/position.py"], ["tree-sitter", "tree-sitter-typescript", "tree-sitter-javascript"]),
-    "python-resolver": (py_resolve.RESOLVER_VERSION, ["resolve/python.py"], []),
+    "python-resolver": (py_resolve.RESOLVER_VERSION, ["resolve/python.py", "resolve/pyprojects.py"], []),
     "python-stdlib": (py_resolve.STDLIB_VERSION, ["resolve/data/stdlib_modules.txt"], []),
     "js-resolver": (js_resolve.RESOLVER_VERSION, ["resolve/js.py", "resolve/tsconfig.py"], []),
     "node-builtins": (js_resolve.BUILTINS_VERSION, ["resolve/data/node_builtins.txt"], []),
