@@ -10,6 +10,7 @@ import fcose from "cytoscape-fcose";
 import svg from "cytoscape-svg";
 import { packSiblings } from "d3-hierarchy";
 
+import { spread, type Box } from "./spread";
 import { STYLE } from "./style";
 
 cytoscape.use(fcose);
@@ -87,6 +88,7 @@ export function placeAndLayout(cy: Core, elements: ElementDefinition[], onDone: 
     // an open component: its files by fcose, the other components on a ring around them
     const links = files.edgesWith(files);
     const done = () => {
+      apart(files);
       ringAround(files, leaves.filter(".component"));
       finish();
     };
@@ -122,6 +124,16 @@ const FCOSE = {
   packComponents: true,
   nodeDimensionsIncludeLabels: true,
 };
+
+/** fcose leaves wide pills touching; they are pushed apart by their real size. */
+function apart(files: NodeCollection): void {
+  const boxes: Box[] = files.map((n) => ({ id: n.id(), ...n.position(), w: n.outerWidth(), h: n.outerHeight() }));
+  const placed = spread(boxes, 10);
+  files.forEach((n) => {
+    const p = placed.get(n.id());
+    if (p) n.position(p);
+  });
+}
 
 /** Each collapsed component goes to the side of the files it is linked with; the ring keeps them evenly apart,
  * in the order of those directions, then the unlinked ones in id order. */

@@ -33,7 +33,7 @@ function focus(g: Core, node: NodeSingular | null): void {
   });
 }
 
-const MINIMAP_FROM = 150;
+const MINIMAP_BELOW = 0.45; // the zoom that fits the whole graph: below it the graph is too big to see at once
 
 const LEVEL_LABELS: [Level, string][] = [
   ["system", "System"],
@@ -47,6 +47,7 @@ export function GraphView({ route, graph, components, impact, cycles, hot, onCha
   const [instance, setInstance] = useState<Core | null>(null);
   const [ready, setReady] = useState(false);
   const [counts, setCounts] = useState([0, 0]);
+  const [fitZoom, setFitZoom] = useState(1);
   const comps = components.components ?? [];
   const component = comps.find((c) => c.id === route.component) ?? null;
   // the Component tab opens the open component, else the selected one or the one holding the selected file
@@ -168,6 +169,7 @@ export function GraphView({ route, graph, components, impact, cycles, hot, onCha
       elements,
       () => {
         setCounts([g.nodes().length, g.edges().length]);
+        setFitZoom(g.zoom());
         setReady(true);
       },
       level === "file",
@@ -248,7 +250,7 @@ export function GraphView({ route, graph, components, impact, cycles, hot, onCha
           </p>
         )}
         {/* over the canvas it would hide part of a small graph, which fits the view anyway */}
-        {(counts[0] ?? 0) > MINIMAP_FROM && <Minimap cy={instance} ready={ready} />}
+        {fitZoom < MINIMAP_BELOW && <Minimap cy={instance} ready={ready} />}
       </div>
       <div className="graph-tools">
         <button type="button" aria-pressed={full} onClick={toggleFull}>
