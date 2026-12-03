@@ -316,3 +316,10 @@ def test_folder_components_same_bytes_twice():
     files = many("src/x", 30) + many("src/y", 30)
     d = doc([edge("src/x/f0.ts", "src/y/f0.ts")], files)
     assert dumps(queries.components(queries.index(d))) == dumps(queries.components(queries.index(d)))
+
+
+def test_small_communities_of_a_flat_folder_stay_together():
+    files = many("lib", 60)
+    pairs = [edge(a, b) for a, b in zip(files[0:60:2], files[1:60:2], strict=True)]  # 30 pairs, nothing bigger
+    a = answer(doc(pairs, files))
+    assert groups(a) == [("lib", sorted(files))]
