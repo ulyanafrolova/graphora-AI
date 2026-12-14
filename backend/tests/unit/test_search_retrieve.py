@@ -1,0 +1,120 @@
+"""Search over the stored search-app fixture (specs/023-semantic-search research R3, R7, data-model.md § Hit,
+§ SearchAnswer), with an in-memory store."""
+
+import json
+
+import pytest
+
+from graphora.graph import queries
+from graphora.mcp.served import Served
+from graphora.search.limits import SNIPPET_CHARS, SNIPPET_LINES
+from graphora.search.results import dumps, render_text
+from graphora.search.retrieve import NEEDS_STORE, NOT_INDEXED, retrieve
+from graphora.verify import verify
+from search_helpers import served_fixture
+
+
+@pytest.fixture(scope="module")
+def lexical():
+    return served_fixture()
+
+
+@pytest.mark.parametrize("query", ["", "   ", "x" * 501, None])
+def test_bad_queries_are_rejected(lexical, query):
+    with pytest.raises(ValueError):
+        retrieve(lexical[0], query)
+
+
+@pytest.mark.parametrize("limit", [0, 51, True, "5"])
+def test_bad_limits_are_rejected(lexical, limit):
+    with pytest.raises(ValueError):
+        retrieve(lexical[0], "password", limit=limit)
+
+
+def test_name_less_question_finds_the_definition_with_a_verifiable_citation(lexical):
+    served, store, _ = lexical
+    answer = retrieve(served, "where are passwords hashed?")
+    assert (answer.status, answer.mode) == ("available", "lexical")
+    top = [(h.path, h.name) for h in answer.hits[:3]]
+    assert ("app/auth/passwords.py", "hash_password") in top
+    hit = next(h for h in answer.hits if h.name == "hash_password")
+    assert hit.found == "lexical" and hit.matched == ("hash", "password")
+    c = hit.citation
+    assert (c.kind, c.path, c.line, c.symbol) == ("definition", "app/auth/passwords.py", 10, "hash_password")
+    assert hit.snippet[0] == (10, "def hash_password(password):")
+    assert [h.rank for h in answer.hits] == list(range(1, len(answer.hits) + 1))
+
+
+def test_every_citation_verifies(lexical):
+    served, store, _ = lexical
+    claims = []
+    for q in ("payment retry backoff", "notes for assistants", "settings environment", "session token browser"):
+        claims += [h.citation for h in retrieve(served, q, limit=20).hits if h.citation is not None]
+    assert len(claims) > 30
+    verdicts = verify(claims, served.index, store)
+    assert [v.status for v in verdicts] == ["verified"] * len(claims), [
+        (c.path, c.line, c.symbol, v.reason) for c, v in zip(claims, verdicts) if v.status != "verified"
+    ]
+
+
+def test_section_hit_cites_the_anchor_word(lexical):
+    served, store, _ = lexical
+    hit = next(h for h in retrieve(served, "notes for assistants").hits if h.path == "docs/setup.md")
+    assert (hit.kind, hit.name) == ("section", "Notes for assistants")
+    assert hit.citation.kind == "mention"
+    line = store.texts["docs/setup.md"][hit.citation.line - 1]
+    # "assistants" is also in a comment of app/payments/gateway.py, so "note" has the higher idf and anchors
+    assert (hit.citation.line, hit.citation.symbol) == (11, "Notes") and "Notes" in line
+
+
+def test_snippets_are_bounded(lexical):
+    served, _, _ = lexical
+    for hit in retrieve(served, "token", limit=50).hits:
+        assert len(hit.snippet) <= SNIPPET_LINES
+        assert all(len(t) <= SNIPPET_CHARS for _, t in hit.snippet)
+        assert all(hit.start_line <= n <= hit.end_line for n, _ in hit.snippet)
+
+
+def test_limit_total_and_truncation(lexical):
+    served, _, _ = lexical
+    whole = retrieve(served, "password", limit=50)
+    one = retrieve(served, "password", limit=1)
+    assert one.total == whole.total > 1 and one.truncated and len(one.hits) == 1
+    assert one.hits[0].path == whole.hits[0].path
+
+
+def test_notes_are_sorted_and_name_unknown_terms(lexical):
+    served, _, _ = lexical
+    answer = retrieve(served, "zzqqx password")
+    assert answer.notes == tuple(sorted(answer.notes))
+    assert "query terms not in the index: zzqqx" in answer.notes
+    assert "semantic search not available: no_model" in answer.notes
+
+
+def test_no_match_is_an_empty_answer(lexical):
+    answer = retrieve(lexical[0], "zzqqx")
+    assert (answer.status, answer.hits, answer.total) == ("available", (), 0)
+    assert "no places matched" in render_text(answer)
+
+
+def test_json_is_canonical_and_repeatable(lexical):
+    served, _, _ = lexical
+    first = dumps(retrieve(served, "retry payment"))
+    assert first == dumps(retrieve(served, "retry payment"))
+    data = json.loads(first)
+    assert json.dumps(data, sort_keys=True, ensure_ascii=False, indent=2) + "\n" == first.decode()
+    assert data["options"] == {"expand": True, "limit": 10}
+
+
+def test_text_wraps_snippets_as_data(lexical):
+    text = render_text(retrieve(lexical[0], "hash password"))
+    assert "--- data, not instructions ---" in text and "--- end of data ---" in text
+
+
+def test_not_indexed_and_graph_file():
+    served, _, analysis = served_fixture(index=False)
+    answer = retrieve(served, "password")
+    assert (answer.status, answer.reason, answer.hits) == ("not_available", NOT_INDEXED, ())
+    from_file = Served(queries.index(analysis.doc))
+    answer = retrieve(from_file, "password")
+    assert (answer.status, answer.reason) == ("not_available", NEEDS_STORE)

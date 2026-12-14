@@ -124,7 +124,7 @@ commit, pushed right after. Messages are short, lowercase and English.
     - with k1 = 1.2, b = 0.75, compute the scores by hand in the test and compare with `pytest.approx`;
     - ranks with equal scores follow path, then line.
   - **No match**: a query with no known term returns no hits.
-- [ ] T008 [P] Write `backend/tests/unit/test_search_retrieve.py` (lexical part):
+- [X] T008 [P] Write `backend/tests/unit/test_search_retrieve.py` (lexical part):
   - **Inputs**: a `LoadedIndex` built from fixture pieces with no vectors.
   - **Query checks**:
     - `retrieve` rejects an empty query, a whitespace-only query and one of 501 characters;
@@ -179,13 +179,13 @@ commit, pushed right after. Messages are short, lowercase and English.
 - [X] T014 Implement `backend/src/graphora/search/lexical.py`: `Bm25` built from the stored `terms` of all
   pieces (document frequency and average length computed at load), and `rank(query_terms, top) -> list[(ord,
   score)]` ordered by score, path, start line.
-- [ ] T015 Implement `backend/src/graphora/search/results.py`:
+- [X] T015 Implement `backend/src/graphora/search/results.py`:
   - frozen dataclasses `Hit`, `Neighbor`, `SearchAnswer` with the fields of data-model.md § Hit and
     § SearchAnswer;
   - `render_text(answer, tool=False)`: snippets between `--- data, not instructions ---` markers, 4 lines when
     `tool`;
   - `dumps(answer) -> bytes`: canonical JSON, sorted keys, no NaN.
-- [ ] T016 Implement `backend/src/graphora/search/loaded.py` and `backend/src/graphora/search/retrieve.py`
+- [X] T016 Implement `backend/src/graphora/search/loaded.py` and `backend/src/graphora/search/retrieve.py`
   (lexical path):
   - **`LoadedIndex.load(store, repository, snapshot)`**: the header, pieces and BM25; the vector matrix comes in
     US1.
@@ -196,7 +196,7 @@ commit, pushed right after. Messages are short, lowercase and English.
     - builds anchors and citations as in research R3, using `verify.text_checks.has_name` to pick the anchor.
   - **Caching**: `Served` gets a lazily loaded, cached `search` attribute (`mcp/served.py`). Keep `Served` frozen;
     use a field with a mutable holder.
-- [ ] T017 Implement `backend/src/graphora/search/index.py`, lexical part:
+- [X] T017 Implement `backend/src/graphora/search/index.py`, lexical part:
   - `build_index(store, repository, snapshot, ix, *, embedder=None, seconds=EMBED_SECONDS)`:
     1. reads every stored text file (`store.list_files` + `get_file`);
     2. chunks;

@@ -38,3 +38,10 @@ class Bm25:
                 scores[i] = scores.get(i, 0.0) + idf * tf * (K1 + 1) / (tf + norm)
         ranked = sorted(scores.items(), key=lambda item: (-round(item[1], 9), self._keys[item[0]], item[0]))
         return ranked[:top]
+
+    def idf(self, term: str) -> float:
+        hits = self._postings.get(term)
+        if not hits:
+            return 0.0
+        n = len(self._docs)
+        return math.log(1 + (n - len(hits) + 0.5) / (len(hits) + 0.5))
