@@ -12,7 +12,7 @@ from synthetic import edge, make_doc
 def test_role_tool_lists():
     specs = {s.name: s.description for s in TOOLS}
     explorer = role_tools("explorer", served())
-    assert list(explorer.tools) == ["find_definitions", "read_lines", "dependents"]
+    assert list(explorer.tools) == ["search_code", "find_definitions", "read_lines", "dependents"]  # 023
     assert list(role_tools("explorer", served(store=False)).tools) == ["find_definitions", "dependents"]
     analyst = role_tools("analyst", served())
     assert list(analyst.tools) == ["dependents", "impact", "neighbors", "cycles"]

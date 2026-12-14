@@ -263,7 +263,7 @@ answer's facts come only from verified claims.
   - **Stop signal**: a stop signal between batches gives reason `stopped`.
   - **Offline**: with `embedder=None`, building the index and searching open no socket. Patch `socket.connect` to
     fail, as `test_agents_live.py` does (FR-016).
-- [ ] T022 [P] [US1] Write `backend/tests/unit/test_search_tool.py`:
+- [X] T022 [P] [US1] Write `backend/tests/unit/test_search_tool.py`:
   - **Explorer tools**: `ROLE_TOOLS["explorer"] == ("search_code", "find_definitions", "read_lines",
     "dependents")`.
   - **Availability**: `search_code` is offered only when `served.store` is set.
@@ -272,7 +272,7 @@ answer's facts come only from verified claims.
   - **Citations**: they come in display order (hit citation, then neighbour claims).
   - **Failures**: an empty query and an offset < 0 give `failure`.
   - **No index**: the result is text with the reason, `error is None` and no citations.
-- [ ] T023 [P] [US1] Write `backend/tests/integration/test_ask_search.py` (marked `db`), with the scripted model of
+- [X] T023 [P] [US1] Write `backend/tests/integration/test_ask_search.py` (marked `db`), with the scripted model of
   `backend/tests/unit/scripted_model.py` and the store setup of `backend/tests/integration/test_ask_cli.py`:
   - **Setup**: a script where the Explorer calls `search_code("where are passwords hashed")`, then the Analyst
     claims citing the returned id.
@@ -308,12 +308,12 @@ answer's facts come only from verified claims.
   - rounding and tie-break as in research R7.
 
   The mode is `hybrid` only when `semantic == "available"`.
-- [ ] T027 [US1] Add the seventh tool `search_code(query, offset=0)` to `backend/src/graphora/tools/agent.py`:
+- [X] T027 [US1] Add the seventh tool `search_code(query, offset=0)` to `backend/src/graphora/tools/agent.py`:
   - a `ToolSpec` with the fixed description of contracts/interfaces.md § Agent tool;
   - a store-only registration like `read_lines`;
   - windowing with `_fit`;
   - citations as specified.
-- [ ] T028 [US1] Change `ROLE_TOOLS["explorer"]` in `backend/src/graphora/agents/tools.py` and the `EXPLORER`
+- [X] T028 [US1] Change `ROLE_TOOLS["explorer"]` in `backend/src/graphora/agents/tools.py` and the `EXPLORER`
   prompt in `backend/src/graphora/agents/prompts.py`. Add: "When the question names no file or symbol, call
   search_code first. A hit shows where to look; that it answers the question is likely, never a fact." Keep the
   existing sentences.
