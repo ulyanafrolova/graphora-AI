@@ -25,28 +25,33 @@ One per (repository, snapshot).
 | `repository`, `snapshot` | str | Key, references `analyses` (cascade on delete) |
 | `chunker` | str | `chunker@1.0.0` |
 | `embed_model` | str | `provider:model`, or empty for lexical only |
+| `generation` | str | `graph_sha256` of the analysis the index was built from |
 | `dimensions` | int \| null | Set when the first vector is written |
 | `pieces` | int | Number of pieces |
 | `embedded` | int | Pieces with a vector, `0 ≤ embedded ≤ pieces` |
 | `lexical` | `available` \| `partial` | `partial` only when the piece limit cut the files (with `limit`) |
-| `semantic` | `available` \| `partial` \| `not_available` | See the state rules below |
-| `reason` | str \| null | Why `semantic` is not `available`: `no_model`, `model_unavailable: …`, `time_limit`, `piece_limit`, `error: …` |
+| `semantic` | `embedding` \| `available` \| `partial` \| `not_available` | See the state rules below |
+| `reason` | str \| null | Why `semantic` is not `available`: `no_model`, `model_unavailable: …`, `time_limit`, `piece_limit`, `stopped`, `error: …`; null while `embedding` and when `available` |
 | `files_indexed`, `files_skipped` | int | Files cut by the piece limit or lock files |
 
 **Mode** (derived, not stored): `hybrid` if `semantic = available`, else `lexical`.
 
-**Stale** (derived): `chunker ≠ current chunker`, or `embed_model ≠ current setting`.
+**Stale** (derived): `chunker ≠ current chunker`, or (an embedding model is configured and
+`embed_model ≠ that model`). An unset setting never makes an index stale (FR-017).
 
 ### Semantic state rules
 
 ```
 (no model set) ─────────────────────────────▶ not_available (no_model)
 (model set) ─▶ embedding ─┬─ all pieces ────▶ available
-                          ├─ time limit ────▶ partial (time_limit), embedded < pieces
+                          ├─ time limit ────▶ partial (time_limit) if embedded > 0, else not_available (time_limit)
+                          ├─ runner stop ───▶ partial (stopped) if embedded > 0, else not_available (stopped)
                           └─ model error ───▶ not_available (model_unavailable: … | error: …)
 ```
 
 - Only `available` makes the mode `hybrid`.
+- `embedding` is stored while vectors are being written. A search then runs lexically, with the note
+  `semantic index is being built`.
 - `graphora index` rebuilds from scratch: the old pieces are deleted in the same transaction.
 
 ## Store tables (additive, store version stays 1)
@@ -54,7 +59,7 @@ One per (repository, snapshot).
 ```sql
 CREATE TABLE IF NOT EXISTS search_indexes (
     repository text NOT NULL, snapshot text NOT NULL,
-    chunker text NOT NULL, embed_model text NOT NULL, dimensions int NULL,
+    generation text NOT NULL, chunker text NOT NULL, embed_model text NOT NULL, dimensions int NULL,
     pieces int NOT NULL, embedded int NOT NULL,
     lexical text NOT NULL, semantic text NOT NULL, reason text NULL,
     files_indexed int NOT NULL, files_skipped int NOT NULL,
@@ -64,7 +69,8 @@ CREATE TABLE IF NOT EXISTS search_indexes (
 CREATE TABLE IF NOT EXISTS search_pieces (
     repository text NOT NULL, snapshot text NOT NULL, ord int NOT NULL,
     path text NOT NULL, start_line int NOT NULL, end_line int NOT NULL,
-    kind text NOT NULL, name text NULL, terms text NOT NULL, text_sha256 text NOT NULL,
+    kind text NOT NULL, name text NULL, definition_line int NULL, empty boolean NOT NULL,
+    terms text NOT NULL, text_sha256 text NOT NULL,
     vector bytea NULL,
     PRIMARY KEY (repository, snapshot, ord),
     FOREIGN KEY (repository, snapshot) REFERENCES search_indexes ON DELETE CASCADE
@@ -93,7 +99,7 @@ CREATE TABLE IF NOT EXISTS search_pieces (
 | `options` | {`limit`, `expand`} | `limit` 1–50, default 10; `expand` default true |
 | `mode` | `hybrid` \| `lexical` | |
 | `status` | `available` \| `not_available` | `not_available` when there is no index; then `hits` is empty and `reason` is set |
-| `notes` | list[str] | Sorted, fixed texts. For example: `semantic search not available: no_model`, `index is stale: built with …`, `index is partial: …`, `query terms not in the index: …` |
+| `notes` | list[str] | Sorted, fixed texts. For example: `semantic search not available: no_model`, `semantic index is being built`, `index is stale: built with …`, `index is partial: …`, `query terms not in the index: …` |
 | `total` | int | Hits before the limit (lexical or semantic match) |
 | `truncated` | bool | `total > limit` |
 | `hits` | list[Hit] | |

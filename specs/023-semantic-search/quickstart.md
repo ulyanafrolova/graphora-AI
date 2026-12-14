@@ -66,6 +66,8 @@ The MCP check is automated in `tests/integration` (structured content of `search
   code 0, no hits.
 - Index with one model, then search with `GRAPHORA_EMBED_MODEL` set to another: the answer is still produced with the
   index's model and carries the note `index is stale: built with …`.
+- Unset `GRAPHORA_EMBED_MODEL` and run `analyze --store` on the same source again: the analysis is reused, the
+  hybrid index is **not** stale and keeps its vectors (FR-017).
 - Stop Ollama and index again: the index is `lexical` with `model_unavailable: cannot connect`, and the analysis
   succeeds.
 

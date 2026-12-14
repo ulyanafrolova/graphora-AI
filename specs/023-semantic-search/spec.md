@@ -210,7 +210,8 @@ every mode and that a hand-made case with a known rank gives the expected number
 - **FR-012**: Search MUST be available through the CLI, the MCP server (read-only tool) and the HTTP API with
   identical answers for the same snapshot, query and options, with a limit (default 10, maximum 50) and truncation
   reported like other queries.
-- **FR-013**: Search MUST require a stored snapshot (file text comes only from the store); from a graph file it MUST
+- **FR-013**: Search MUST require a stored snapshot (file text comes only from the store). Served from a graph file,
+  the MCP server and the agents MUST NOT offer the search tool (like `read_lines`), and a direct search request MUST
   answer that search needs a stored snapshot.
 - **FR-014**: Text returned by search MUST be treated as data: wrapped like other tool output, bounded to the tool
   message limit, and never followed as instructions (constitution VI).
@@ -219,8 +220,10 @@ every mode and that a hand-made case with a known rank gives the expected number
   before the semantic part starts.
 - **FR-016**: Indexing and search MUST NOT run any code of the analyzed repository and MUST NOT contact any
   network address other than the configured embedding model.
-- **FR-017**: A stored index whose chunking version or embedding model differs from the current setting MUST be
-  reported as stale and rebuilt on the next indexing; a search MUST never combine pieces of two index versions.
+- **FR-017**: A stored index MUST be reported as stale, and rebuilt on the next indexing, when its chunking version
+  differs from the current one, or when an embedding model is configured and differs from the index's model. When no
+  embedding model is configured, an index built with a model MUST NOT be reported stale or rebuilt, so its vectors
+  are never dropped by a run without the setting. A search MUST never combine pieces of two index versions.
 - **FR-018**: The repository MUST contain a hand-written retrieval question set over the fixtures (with expected
   relevant places) and a runnable evaluation that reports recall at 5 and 10 and mean reciprocal rank per mode, and
   the agents' results with and without the search tool; a summary of the results and known limits MUST be
@@ -231,8 +234,9 @@ every mode and that a hand-made case with a known rank gives the expected number
 - **Piece**: a bounded part of one file of a snapshot — path, first and last line, kind (definition, file header,
   document section, text), name when it is a definition, text hash.
 - **Search index**: the pieces of one (repository, snapshot) with their lexical index and, optionally, semantic
-  vectors; identified by chunking version and embedding model; status `available`, `partial` (with the numbers
-  reached) or `not_available` with a reason; mode `hybrid` or `lexical`.
+  vectors; identified by chunking version and embedding model; a lexical status (`available`, or `partial` when the
+  piece limit cut files) and a semantic status (`embedding`, `available`, `partial` with the numbers reached, or
+  `not_available` with a reason); mode `hybrid` (semantic `available`) or `lexical`.
 - **Hit**: a piece found for a query — rank, how it was found, snippet, citation, and (for the first K) its graph
   neighbours.
 - **Search answer**: the query, mode, ranked hits, total and truncation, and notes on the index status.
@@ -272,6 +276,9 @@ every mode and that a hand-made case with a known rank gives the expected number
   out of scope.
 - A search box in the UI is optional and may be a later slice; this feature provides the service.
 - No secret filtering is added: Graphora analyzes public repositories, and `read_lines` already returns file text.
-- The retrieval question set lives next to the fixtures and is written by hand, like `expected.json`; it is also
-  part of the course evaluation (benchmark 016 can reuse it).
+- The retrieval question set lives in `bench/search/` (its corpus is the fixture `search-app`) and is written by
+  hand, like `expected.json`; it is also part of the course evaluation (benchmark 016 can reuse it).
+- Indexing runs after the analysis is stored, with its own time limit, not the analysis time limit; an HTTP job
+  stays in its `indexing` stage until the index is built, so a long semantic indexing keeps a worker busy (jobs
+  can skip indexing, and `serve` can run more workers).
 - Ownership: Ulyana implements the whole feature, including the MCP tool in `mcp/` (agreed with Anna, owner of `mcp/`).

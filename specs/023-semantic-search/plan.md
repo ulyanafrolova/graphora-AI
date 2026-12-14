@@ -23,6 +23,8 @@ What it adds:
   version is unchanged (R9).
 - **Indexing**: after `store.put` in the HTTP job pipeline (new stage `indexing`) and in `analyze --store`, and on
   demand with `graphora index`. Lexical first, embeddings after, never failing the analysis (R9).
+  - Its own deadline (`--index-seconds`), separate from the analysis deadline.
+  - An unset model setting never makes an index stale, so vectors are not dropped (R9, FR-017).
 - **Interfaces** (R10, contracts/interfaces.md):
   - a seventh agent tool `search_code`, given to the Explorer (4 tools), plus a prompt update;
   - MCP tool `search_code`;

@@ -31,7 +31,8 @@ graphora eval-search --questions bench/search/questions.json --repository <name>
 
 ## MCP
 
-Tool `search_code`, registered only when the server is served from the store, `READ_ONLY` annotations:
+Tool `search_code`, registered only when the server is served from the store (from a graph file it is not listed,
+like `read_lines`; FR-013), `READ_ONLY` annotations:
 
 | Parameter | Type | Default | Rules |
 |---|---|---|---|
@@ -67,6 +68,8 @@ Tool `search_code`, registered only when the server is served from the store, `R
 **Jobs** (`POST /api/v1/jobs`, `POST /api/v1/jobs/zip`):
 - an optional body key `"index": false` (or query parameter `index=false` for ZIP) skips indexing;
 - the stage list becomes `resolving`, `fetching`, `analyzing`, `storing`, `indexing`;
+- `indexing` has its own deadline (`--index-seconds`, default 600 s) and does not count against the job's
+  `max_seconds`. The job is `done` when indexing ends, whatever its result;
 - a `done` job gets `index: {mode, pieces, semantic, reason}`.
 
 ## Agent tool (011 contract, seventh tool)

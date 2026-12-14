@@ -105,6 +105,9 @@ such as tantivy (rejected: a native dependency for about 150 lines of code).
   L2-normalised and stored as float32.
 - **Errors**: they are classified like `agents/model.py` does: cannot connect, model not found (with the
   `ollama pull` hint), other.
+- **Timeout**: each embedding request has a client timeout of `min(60 s, time left before the indexing deadline)`.
+  The deadline is checked between batches, so a hung request cannot keep indexing past the limit. A timeout ends
+  the semantic part as `partial` (`time_limit`) when some vectors were written, and `not_available` otherwise.
 
 **Rationale**: local by default, free, one setting, the same runtime as the chat model. Keeping the choice
 measurable fits the course question "which part really needs AI".
@@ -167,23 +170,48 @@ neighbours as extra ranked hits (rejected: it mixes facts into a ranking that is
 - **Tables**: two new tables in `store/schema.sql`, `search_indexes` and `search_pieces` (data-model.md). They are
   additive (`CREATE TABLE IF NOT EXISTS`) and cascade on the analysis, so the store version stays `1`. An older
   binary ignores the tables, and a replaced analysis drops its index.
-- **Index identity**: `chunker` version plus `embed_model` (empty for lexical only). A stored index with another
-  chunker version, or another model than the current setting, is **stale**. Search still uses it as it is: the query
-  is embedded with the index's own model, never with the current one, so pieces are never mixed (FR-017). The answer
-  carries a `stale` note. `graphora index` rebuilds it.
+- **Index identity**: `chunker` version plus `embed_model` (empty for lexical only), plus a `generation`. The
+  generation is the `graph_sha256` of the analysis the index was built from, so a replaced analysis never matches a
+  cached index.
+- **Stale** (FR-017): an index is stale when
+  - its chunker version differs from the current one, or
+  - an embedding model **is configured** and differs from the index's model.
+
+  An unset setting never makes an index stale, so a run without `GRAPHORA_EMBED_MODEL` (a CI job, a quick
+  `analyze --store`) never drops existing vectors. Search uses a stale index as it is: the query is embedded with the
+  index's own model, never with the current one, so pieces are never mixed. The answer carries a `stale` note.
+  `graphora index` rebuilds it.
 - **Build steps** (`search/index.py`):
   1. read the stored text of every file and chunk it;
   2. build terms for every piece;
-  3. write the pieces with status `available`, mode `lexical`. The index is usable from this point.
-  4. If a model is set, embed in batches in `ord` order and write vectors in batches. At the end, set the mode to
-     `hybrid`.
+  3. write the pieces with lexical status `available` (or `partial` at the piece limit) and semantic status
+     `embedding` (model set) or `not_available` / `no_model`. The index is usable, in `lexical` mode, from this
+     point.
+  4. If a model is set, embed in batches in `ord` order and write vectors in batches. At the end, set the semantic
+     status to `available`: the mode becomes `hybrid`.
   5. On a limit or a model error, keep the vectors written so far and set the semantic status to `partial` or
      `not_available` with the reason. The mode stays `lexical`: a partly embedded index is searched lexically only,
      so no piece is invisible to one half of the search.
-- **When**: after `store.put` in `run_pipeline` (HTTP jobs, new stage `indexing`) and in `graphora analyze --store`,
-  unless `--no-index` or job `"index": false`, and on demand with `graphora index`. A reused analysis whose index is
-  missing or stale is indexed again. Indexing errors are recorded on the index and never fail the analysis
-  (FR-005).
+
+  While the status is `embedding`, searches run lexically with the note `semantic index is being built`.
+- **When**:
+  - after the analysis is stored, in `run_pipeline` (HTTP jobs, new stage `indexing`, and `graphora analyze
+    --store`), unless `--no-index` or job `"index": false`;
+  - on demand with `graphora index`;
+  - a reused analysis whose index is missing or stale is indexed again. This includes the GitHub fast path that
+    returns a stored analysis before fetching.
+
+  Indexing errors are recorded on the index and never fail the analysis (FR-005).
+- **Time limits**:
+  - indexing does **not** use the analysis deadline (`max_seconds`, default 300 s). The analysis is already stored
+    when it starts.
+  - It has its own deadline, `--index-seconds` (default `EMBED_SECONDS` = 600 s), for the semantic part.
+  - The lexical part runs to completion: it is bounded by the piece limit and takes seconds (SC-005).
+  - A job's runner stop signal (server shutdown) still ends indexing at the next batch, with
+    `semantic = partial` / `not_available` and reason `stopped`.
+  - The job stays in stage `indexing` until the index is built, then becomes `done`. So a long semantic indexing
+    keeps one worker busy. This is accepted and documented: `"index": false` skips it, and `serve --workers` can be
+    raised.
 - **Limits** (`search/limits.py`): 50,000 pieces; 200 lines per piece; 2,000 characters of embedding input;
   batch 32; 600 s for embeddings (`--index-seconds`). The lexical part has no separate time limit: it is bounded by
   the piece limit and is fast (SC-005).
@@ -210,7 +238,12 @@ MCP read from it); building the index lazily on the first search (rejected: the 
 - **CLI**: `graphora index` and `graphora search` (store mode only), `analyze --store --no-index`,
   `--embed-model` on `analyze`, `index` and `serve` (overrides `GRAPHORA_EMBED_MODEL`), and `graphora eval-search`.
 - **Served cache**: `Served` gets a lazily loaded `SearchIndex` (pieces, BM25 statistics, matrix). HTTP keeps the
-  loaded indexes of the 4 most recently used (repository, snapshot) pairs, next to the existing stored-index cache.
+  4 most recently used loaded indexes, next to the existing stored-index cache, keyed by (repository, snapshot,
+  generation, chunker, embed_model, semantic status, embedded).
+  - A rebuilt index or a replaced analysis therefore never serves old pieces.
+  - An index that finishes embedding is loaded again with its vectors.
+
+  Before using a cached index, the key is checked against the stored header (one small query).
 
 **Alternatives**: giving the Analyst `search_code` too (rejected: the constitution allows at most 3–4 tools per
 agent, and finding places is the Explorer's job).
@@ -218,17 +251,19 @@ agent, and finding places is the Explorer's job).
 ## R11. Evaluation
 
 **Decision**:
-- **Corpus**: a new fixture `fixtures/repos/search-app/repo/` with about 20 files: a small Python FastAPI backend,
-  a TS client, `README.md` and `docs/*.md`. It covers auth, payments, retry, config and email. It includes
-  distractors (similar words in unrelated code) and one prompt-injection README section. Its `expected.json`
-  (the import graph) is written by hand like every fixture.
+- **Corpus**: a new fixture `fixtures/repos/search-app/repo/` with about 22 files: a small plain-Python backend (no
+  route decorators and no `fetch` calls, so 015 adds no HTTP edges), a TS client, `README.md` and `docs/*.md`. It
+  covers auth, payments, retry, config and email. It includes distractors (similar words in unrelated code) and
+  two prompt injections, one in a document section and one in a code comment. Its `expected.json` (the import graph)
+  is written by hand like every fixture.
 - **Questions**: `bench/search/questions.json`, written by hand. 24 questions:
   - 12 without a name ("where are passwords hashed?");
   - 4 with a name;
   - 4 in Polish or Russian;
-  - 4 with a document as the answer.
+  - 2 with a document as the answer;
+  - 2 `injection` cases, whose relevant pieces sit next to an injected instruction.
 
-  Each question lists its relevant `{path, name?}` and may mark an `injection` case.
+  Each question lists its relevant `{path, name?}`.
 - **Runner**: `graphora eval-search --questions … --repository … --snapshot …`, in `search/evaluate.py`.
   - It reports recall@5, recall@10 and MRR for each mode (lexical, semantic, hybrid, hybrid + expansion), plus the
     misses per question, as text and JSON.
@@ -256,7 +291,10 @@ follows constitution VIII. `bench/` is the agreed home of benchmark questions (0
 - **Fake embedder**: a deterministic test double (hash of terms → normalised vector), injected into
   `index.build(..., embedder=...)`. It is never selectable by setting.
 - **`db`**: index build and reuse, stale detection, cascade on replace, HTTP route, job stage and flag, MCP tool,
-  CLI index and search, and the same JSON across CLI, MCP and HTTP (SC-006).
+  CLI index and search, and the same JSON across CLI, MCP and HTTP (SC-006). Two lexical builds of one snapshot
+  give identical `search_pieces` rows (SC-003).
+- **Offline**: with no model set, indexing and search open no network connection. The suite's network ban is
+  asserted explicitly in one test (FR-016).
 - **`llm`**: a live embedding model. Checks structure only: hits cite existing definitions, the expected file is in
   the top 10 for the name-less questions.
 - **`slow`**: 5,000 synthetic files. Lexical indexing ≤ 30 s and search ≤ 2 s (SC-004, SC-005).
