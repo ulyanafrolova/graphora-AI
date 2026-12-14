@@ -20,7 +20,7 @@ def test_every_fixture_round_trips_three_times(store):
 
     runs = []
     for _ in range(3):
-        store._conn.execute("TRUNCATE files, analyses, blobs")
+        store._conn.execute("TRUNCATE search_pieces, search_indexes, files, analyses, blobs")
         run = {}
         for name in NAMES:
             analysis = analyze_fixture(name)

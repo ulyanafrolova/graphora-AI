@@ -40,7 +40,7 @@ def test_http_equals_cli(name, job_app, store, fake_gh, tmp_path):
 
     runs = []
     for _ in range(3):
-        store._conn.execute("TRUNCATE files, analyses, blobs")
+        store._conn.execute("TRUNCATE search_pieces, search_indexes, files, analyses, blobs")
         started = client.post("/api/v1/jobs", json={"github": link}).json()
         uploaded = json.loads(
             client.post("/api/v1/jobs/zip", params={"name": f"{name}.zip"}, content=data).content

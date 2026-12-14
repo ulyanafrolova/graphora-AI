@@ -141,7 +141,7 @@ commit, pushed right after. Messages are short, lowercase and English.
     - `total` and `truncated` behave like other queries;
     - `notes` are sorted and include `query terms not in the index: …` for unknown terms.
   - **JSON**: `results.dumps` is canonical (sorted keys) and equal on repeated runs.
-- [ ] T009 [P] Write `backend/tests/integration/test_search_store.py` (marked `db`):
+- [X] T009 [P] Write `backend/tests/integration/test_search_store.py` (marked `db`):
   - **Writing**: `Store.put_search_index` writes `search_indexes` and `search_pieces` rows in `ord` order.
   - **Reading**: `get_search_index` returns them.
   - **Cascade**: replacing the analysis (`put` of a changed analysis) deletes the index.
@@ -165,9 +165,9 @@ commit, pushed right after. Messages are short, lowercase and English.
     200` (80 for sections, 40 for headers and windows)". Constants come from `limits.py`.
   - Stop at `MAX_PIECES`; files that are cut are counted in `ChunkStats.files_skipped`, and `lexical = "partial"`
     is reported.
-- [ ] T012 Add the tables of data-model.md § Store tables to `backend/src/graphora/store/schema.sql`, using
+- [X] T012 Add the tables of data-model.md § Store tables to `backend/src/graphora/store/schema.sql`, using
   `CREATE TABLE IF NOT EXISTS`. They include `generation`, `definition_line` and `empty`. Keep `store_version` `'1'` and add a comment that the tables are additive.
-- [ ] T013 Implement the store methods in `backend/src/graphora/store/store.py`:
+- [X] T013 Implement the store methods in `backend/src/graphora/store/store.py`:
   - `put_search_index(repository, snapshot, header, pieces)` (deletes the old index, then inserts);
   - `put_search_vectors(repository, snapshot, ords, vectors)`;
   - `update_search_status(repository, snapshot, semantic, reason, embedded, dimensions, embed_model)`;

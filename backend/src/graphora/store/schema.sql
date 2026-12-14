@@ -35,3 +35,41 @@ CREATE TABLE IF NOT EXISTS files (
 );
 
 INSERT INTO store_meta VALUES ('store_version', '1') ON CONFLICT DO NOTHING;
+
+-- 023 semantic search: one index per stored analysis and its pieces (specs/023-semantic-search/data-model.md).
+-- The tables are additive, so the store version stays 1; they cascade with the analysis they were built from.
+CREATE TABLE IF NOT EXISTS search_indexes (
+    repository    text NOT NULL,
+    snapshot      text NOT NULL,
+    generation    text NOT NULL,  -- graph_sha256 of the analysis the index was built from
+    chunker       text NOT NULL,
+    embed_model   text NOT NULL,  -- provider:model, '' for lexical only
+    dimensions    int  NULL,
+    pieces        int  NOT NULL,
+    embedded      int  NOT NULL,
+    lexical       text NOT NULL,
+    semantic      text NOT NULL,
+    reason        text NULL,
+    files_indexed int  NOT NULL,
+    files_skipped int  NOT NULL,
+    PRIMARY KEY (repository, snapshot),
+    FOREIGN KEY (repository, snapshot) REFERENCES analyses ON DELETE CASCADE
+);
+
+CREATE TABLE IF NOT EXISTS search_pieces (
+    repository      text    NOT NULL,
+    snapshot        text    NOT NULL,
+    ord             int     NOT NULL,
+    path            text    NOT NULL,
+    start_line      int     NOT NULL,
+    end_line        int     NOT NULL,
+    kind            text    NOT NULL,
+    name            text    NULL,
+    definition_line int     NULL,
+    empty           boolean NOT NULL,
+    terms           text    NOT NULL,
+    text_sha256     text    NOT NULL,
+    vector          bytea   NULL,     -- float32, L2-normalised; NULL until embedded
+    PRIMARY KEY (repository, snapshot, ord),
+    FOREIGN KEY (repository, snapshot) REFERENCES search_indexes ON DELETE CASCADE
+);
