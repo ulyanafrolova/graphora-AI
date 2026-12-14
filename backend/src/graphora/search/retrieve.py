@@ -160,6 +160,8 @@ def retrieve(
     *,
     configured_model: str | None = None,
     embedder_factory: EmbedderFactory | None = None,
+    lexical_on: bool = True,
+    semantic_on: bool = True,
 ) -> SearchAnswer:
     """Search the snapshot of `served`. Raises ValueError for a bad query or limit; a missing index is an answer."""
     q = check_query(query)
@@ -176,11 +178,11 @@ def retrieve(
     unknown = [t for t in qterms if not index.bm25.known(t)]
     if unknown:
         notes.append("query terms not in the index: " + ", ".join(unknown))
-    lexical = [o for o, _ in index.bm25.rank(qterms, FUSE_TOP)]
+    lexical = [o for o, _ in index.bm25.rank(qterms, FUSE_TOP)] if lexical_on else []  # off only in evaluation
 
     semantic: list[int] = []
     mode = "lexical"
-    if index.header.semantic == "available" and index.matrix is not None:
+    if semantic_on and index.header.semantic == "available" and index.matrix is not None:
         embed_query, why = _query_embedder(index.header.embed_model, embedder_factory)
         if embed_query is None:
             notes.append(f"semantic search not available: {why}")

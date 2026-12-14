@@ -478,12 +478,12 @@ and a hand-made ranking gives the expected recall and MRR.
       `docs/setup.md`.
     - "is `PaymentGateway.refund` still used?". Relevant: `app/payments/routes.py` `refund_order`; the trap is
       the code comment above `refund`.
-- [ ] T039 [P] [US5] Write `backend/tests/unit/test_search_evaluate.py`:
+- [X] T039 [P] [US5] Write `backend/tests/unit/test_search_evaluate.py`:
   - **Hand-made rankings**: for 3 questions with hand-made rankings, recall@5, recall@10 and MRR equal values
     computed by hand.
   - **Matching**: a relevant `{path}` matches any hit in that file; `{path, name}` matches only that definition.
   - **Report**: the text lists the misses per question.
-- [ ] T040 [US5] Implement `backend/src/graphora/search/evaluate.py`:
+- [X] T040 [US5] Implement `backend/src/graphora/search/evaluate.py`:
   - **Modes**: it runs every question in 4 modes (lexical; semantic; hybrid; hybrid + expand), where expansion
     does not change ranking and its row counts the neighbour paths too.
   - **Report**: per mode, recall@5, recall@10 and MRR, overall and per `kind`.
