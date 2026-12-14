@@ -422,7 +422,7 @@ HTTP gives equal bytes.
     search uses the new pieces.
   - **Job deadline**: a job with `max_seconds` lower than the indexing time still finishes `done`, because
     indexing has its own deadline.
-- [ ] T035 [US4] Add the CLI commands `index` and `search` to `backend/src/graphora/cli/__init__.py`, as in
+- [X] T035 [US4] Add the CLI commands `index` and `search` to `backend/src/graphora/cli/__init__.py`, as in
   contracts/interfaces.md § CLI (store mode only; `--database`, `--repository`, `--snapshot`, `--limit`,
   `--no-expand`, `--format`, `--embed-model`, `--index-seconds`). Print the index line after the store line in
   `analyze --store`.

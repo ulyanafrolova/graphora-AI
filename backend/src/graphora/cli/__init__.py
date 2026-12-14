@@ -28,6 +28,7 @@ from graphora.search.limits import EMBED_SECONDS
 EXIT_OK, EXIT_USAGE, EXIT_LIMIT = 0, 2, 3
 EXIT_ARCHIVE, EXIT_REMOTE, EXIT_STORE, EXIT_INTERRUPTED = 4, 5, 6, 130
 EXIT_GRAPH, EXIT_NOT_FOUND, EXIT_MODEL = 7, 8, 9
+EXIT_INDEX = 10  # 023: the lexical search index could not be built
 
 
 
@@ -135,6 +136,20 @@ def _parser() -> argparse.ArgumentParser:
     ask.add_argument("--no-summary", action="store_true", help="no model summary; the summary is built by code")
     ask.add_argument("--json", action="store_true", help="print the answer and trace as JSON")
     ask.add_argument("--trace", metavar="FILE", help="also write the trace as JSON lines to FILE (- for stderr)")
+    index = commands.add_parser("index", help="build the search index of a stored snapshot")
+    index.add_argument("--repository", required=True, help="a stored repository name")
+    index.add_argument("--snapshot", required=True, help="a stored snapshot id")
+    index.add_argument("--database", help="PostgreSQL URL (default: $GRAPHORA_DATABASE_URL)")
+    index.add_argument("--embed-model", help="provider:model (default: $GRAPHORA_EMBED_MODEL; unset: lexical only)")
+    index.add_argument("--index-seconds", type=float, default=EMBED_SECONDS, help="time limit of the embeddings")
+    search = commands.add_parser("search", help="find places in a stored snapshot by meaning or by words")
+    search.add_argument("query", help="what to look for, in quotes")
+    search.add_argument("--repository", required=True, help="a stored repository name")
+    search.add_argument("--snapshot", required=True, help="a stored snapshot id")
+    search.add_argument("--database", help="PostgreSQL URL (default: $GRAPHORA_DATABASE_URL)")
+    search.add_argument("--limit", type=int, default=10, help="hits to return, 1 to 50")
+    search.add_argument("--no-expand", action="store_true", help="leave out the graph neighbours of the first hits")
+    search.add_argument("--format", choices=("text", "json"), default="text")
     return parser
 
 
@@ -189,6 +204,10 @@ def main(argv: list[str] | None = None) -> int:
         return _mcp(args)
     if args.command == "ask":
         return _ask(args)
+    if args.command == "index":
+        return _index(args)
+    if args.command == "search":
+        return _search(args)
 
     # SIGTERM must also unwind through fetch_snapshot so the temp folder is removed (research § R11).
     in_main_thread = threading.current_thread() is threading.main_thread()
@@ -337,6 +356,57 @@ def _served(args: argparse.Namespace, command: str) -> object:
     except PairNotFound as exc:
         _log("error", exc.message)
         return EXIT_NOT_FOUND
+
+
+def _stored_served(args: argparse.Namespace, command: str):  # noqa: ANN202 — Served or an exit code
+    args.graph = None
+    return _served(args, command)
+
+
+def _index(args: argparse.Namespace) -> int:
+    """`graphora index` (specs/023-semantic-search contracts/interfaces.md § CLI)."""
+    from graphora.pipeline.run import index_snapshot
+
+    served = _stored_served(args, "index")
+    if isinstance(served, int):
+        return served
+    try:
+        report = index_snapshot(
+            served.store, served.repository, served.snapshot, served.index.doc, args.index_seconds, lambda: False,
+            _embed_model(args),
+        )
+    finally:
+        served.store.close()
+    if report.pieces == 0 and (report.reason or "").startswith("error:"):
+        _log("error", f"cannot build the search index: {report.reason}")
+        return EXIT_INDEX
+    _log("warning" if (report.reason or "").startswith("error:") else "info", report.line())
+    return EXIT_OK
+
+
+def _search(args: argparse.Namespace) -> int:
+    """`graphora search` (specs/023-semantic-search contracts/interfaces.md § CLI)."""
+    from graphora.search.embed import setting_from_env
+    from graphora.search.results import dumps as search_dumps
+    from graphora.search.results import render_text as render_search
+    from graphora.search.retrieve import retrieve
+
+    served = _stored_served(args, "search")
+    if isinstance(served, int):
+        return served
+    try:
+        answer = retrieve(served, args.query, args.limit, not args.no_expand, configured_model=setting_from_env())
+    except ValueError as exc:
+        _log("error", str(exc))
+        return EXIT_USAGE
+    finally:
+        served.store.close()
+    if args.format == "json":
+        sys.stdout.buffer.write(search_dumps(answer))
+    else:
+        sys.stdout.write(render_search(answer))
+    sys.stdout.flush()
+    return EXIT_OK
 
 
 def _mcp(args: argparse.Namespace) -> int:

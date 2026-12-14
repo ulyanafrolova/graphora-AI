@@ -16,13 +16,13 @@ graphora eval-search --questions bench/search/questions.json --repository <name>
 ```
 
 - **Store requirement**: `index` and `search` need `GRAPHORA_DATABASE_URL` and a stored snapshot. Exit codes are
-  as for `ask` in store mode: 2 for usage errors, 3 for a store that is not available, 4 for a pair that is not
-  found.
+  as for `ask` in store mode: 2 for usage errors (also a bad query or limit), 6 for a store that is not available,
+  8 for a pair that is not found.
 - **Model setting**: `--embed-model` overrides `GRAPHORA_EMBED_MODEL`. Unset means lexical only.
 - **`index` output**: one line, for example
   `indexed 1,204 pieces of 212 files (hybrid, ollama:embeddinggemma, 768 dims)` or
   `indexed 1,204 pieces of 212 files (lexical: semantic search not available: no_model)`.
-  The exit code is 0 even when the semantic part is not available. It is 5 only when the lexical part fails.
+  The exit code is 0 even when the semantic part is not available. It is 10 only when the lexical part fails.
 - **`analyze --store` output**: one more line after the store line, the same as `index`. An indexing failure is
   printed as a warning, and the exit code of the analysis is unchanged.
 - **`search` text output**: rendered by `render_text`. The header has the query, mode and notes. Each hit is shown
