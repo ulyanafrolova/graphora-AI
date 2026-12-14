@@ -358,7 +358,7 @@ FR-015, FR-017).
 **Independent Test**: the same stored fixture searched with no model, with an unreachable model and with
 `HashEmbedder`. The lexical hits are equal in all three; mode and notes differ as specified.
 
-- [ ] T032 [P] [US3] Extend `backend/tests/unit/test_search_retrieve.py` and `test_search_index.py` (states):
+- [X] T032 [P] [US3] Extend `backend/tests/unit/test_search_retrieve.py` and `test_search_index.py` (states):
   - **No model**: mode `lexical`, note `semantic search not available: no_model`.
   - **Model unreachable at indexing**: note `semantic search not available: model_unavailable: cannot connect`.
   - **Partial**: note `index is partial: 120 of 400 pieces embedded (time_limit)`.
@@ -375,7 +375,7 @@ FR-015, FR-017).
     - served from a graph file, `retrieve` answers `search needs a stored snapshot`;
     - `tools_for(served)` has no `search_code`.
   - **Equal lexical hits**: the lexical hits are equal across the three cases.
-- [ ] T033 [US3] Implement the states and notes in `backend/src/graphora/search/retrieve.py` and
+- [X] T033 [US3] Implement the states and notes in `backend/src/graphora/search/retrieve.py` and
   `backend/src/graphora/search/loaded.py`, with the fixed texts of data-model.md § SearchAnswer `notes`.
   - Implement `is_stale(header, configured_model)` exactly as data-model.md § Stale: "an unset setting never makes
     an index stale".
