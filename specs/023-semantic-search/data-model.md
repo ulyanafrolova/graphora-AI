@@ -13,7 +13,7 @@ One bounded part of one stored file (research R2).
 | `name` | str \| null | The definition name (`Class.method` as in the graph), or the heading text of a section; null for `header` and `text` |
 | `definition_line` | int \| null | For `definition`: the line of the `Definition` in the graph (= `start_line`) |
 | `terms` | str | Sorted `term:count` pairs with field weights applied (research R4) |
-| `text_sha256` | str | Hash of the piece's lines joined with `\n` |
+| `text_sha256` | str | sha256 of `path`, first line and the piece's lines, joined with `\n` (unique per piece) |
 | `vector` | float32[d] \| null | L2-normalised; null when not embedded |
 
 ## SearchIndex

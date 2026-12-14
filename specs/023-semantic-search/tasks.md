@@ -98,7 +98,7 @@ commit, pushed right after. Messages are short, lowercase and English.
   - the stop word list contains the language keywords listed in research R4;
   - `piece_terms(name="TokenValidator.validate", path="app/auth/tokens.py", body=...)` counts name and path terms
     3 times and body terms once, and returns sorted `term:count` text.
-- [ ] T006 [P] Write `backend/tests/unit/test_search_chunk.py` for `search.chunk.pieces(doc, texts)`:
+- [X] T006 [P] Write `backend/tests/unit/test_search_chunk.py` for `search.chunk.pieces(doc, texts)`:
   - **Inputs**: `doc` is a `GraphDocument` from `analyze` of small folders written in `tmp_path`; `texts` maps a path
     to its lines.
   - **Definition pieces**:
@@ -158,7 +158,7 @@ commit, pushed right after. Messages are short, lowercase and English.
 - [X] T010 Implement `backend/src/graphora/search/terms.py`: `split_identifier`, `tokens`, `STOP_WORDS` (about 40
   English function words plus the keywords of research R4) and `piece_terms(name, path, body) -> str` (sorted
   `term:count`, field weight 3 for name and path).
-- [ ] T011 Implement `backend/src/graphora/search/chunk.py`: a frozen dataclass `Piece` with `ord`, `path`,
+- [X] T011 Implement `backend/src/graphora/search/chunk.py`: a frozen dataclass `Piece` with `ord`, `path`,
   `start_line`, `end_line`, `kind`, `name`, `definition_line`, `empty`, `terms`, `text_sha256`, and
   `pieces(doc, texts) -> tuple[tuple[Piece, ...], ChunkStats]`.
   - Use exactly the rules of research R2, with the bounds from data-model.md § Piece: "`end_line − start_line <
