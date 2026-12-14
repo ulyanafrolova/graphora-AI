@@ -119,7 +119,7 @@ commit, pushed right after. Messages are short, lowercase and English.
   - **Order**: by path, start line, kind (`header` < `definition` < `section` < `text`), then name. `ord` runs
     0, 1, 2, …
   - **Determinism**: the same inputs give equal lists.
-- [ ] T007 [P] Write `backend/tests/unit/test_search_lexical.py`:
+- [X] T007 [P] Write `backend/tests/unit/test_search_lexical.py`:
   - **Hand-computed BM25** on three pieces:
     - with k1 = 1.2, b = 0.75, compute the scores by hand in the test and compare with `pytest.approx`;
     - ranks with equal scores follow path, then line.
@@ -176,7 +176,7 @@ commit, pushed right after. Messages are short, lowercase and English.
   - `delete_search_index`.
 
   Every method uses the existing `_lock` and `_guard`.
-- [ ] T014 Implement `backend/src/graphora/search/lexical.py`: `Bm25` built from the stored `terms` of all
+- [X] T014 Implement `backend/src/graphora/search/lexical.py`: `Bm25` built from the stored `terms` of all
   pieces (document frequency and average length computed at load), and `rank(query_terms, top) -> list[(ord,
   score)]` ordered by score, path, start line.
 - [ ] T015 Implement `backend/src/graphora/search/results.py`:
