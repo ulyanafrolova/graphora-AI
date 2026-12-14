@@ -54,7 +54,8 @@ def build_index(
     generation = store.analysis_sha256(repository, snapshot)
     if generation is None:
         raise ValueError(f"snapshot not stored: {repository} {snapshot}")
-    found, stats = pieces(doc, store.file_texts(repository, snapshot))
+    texts = store.file_texts(repository, snapshot)
+    found, stats = pieces(doc, texts)
     model = "" if embedder is None else embedder.setting
     header = SearchHeader(
         generation=generation, chunker=CHUNKER_VERSION, embed_model=model, dimensions=None, pieces=len(found),
@@ -67,7 +68,7 @@ def build_index(
         return IndexReport(len(found), stats.files_indexed, "lexical", "not_available", "no_model", "", None)
     from graphora.search.embed import embed_pieces
 
-    semantic, reason, embedded, dims = embed_pieces(store, repository, snapshot, found, embedder, seconds, stopped)
+    semantic, reason, embedded, dims = embed_pieces(store, repository, snapshot, found, texts, embedder, seconds, stopped)
     store.update_search_status(repository, snapshot, semantic=semantic, reason=reason, embedded=embedded,
                                dimensions=dims, embed_model=model)
     mode = "hybrid" if semantic == "available" else "lexical"

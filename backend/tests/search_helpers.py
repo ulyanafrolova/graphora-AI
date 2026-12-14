@@ -79,6 +79,8 @@ class HashEmbedder:
         self.setting = setting
         self.calls = 0
         self.inputs: list[list[str]] = []
+        self.timeouts: list[float | None] = []
+        self.on_batch = None  # called with the batch number before each batch
         self.fail_after = fail_after
         self.error = error or ConnectionError("cannot connect")
 
@@ -90,8 +92,11 @@ class HashEmbedder:
         n = np.linalg.norm(v)
         return (v / n if n else v).tolist()
 
-    def embed_documents(self, texts):
+    def embed_documents(self, texts, timeout=None):
         self.calls += 1
+        self.timeouts.append(timeout)
+        if self.on_batch is not None:
+            self.on_batch(self.calls)
         if self.fail_after is not None and self.calls > self.fail_after:
             raise self.error
         self.inputs.append(list(texts))

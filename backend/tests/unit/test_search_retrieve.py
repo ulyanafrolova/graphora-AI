@@ -118,3 +118,71 @@ def test_not_indexed_and_graph_file():
     from_file = Served(queries.index(analysis.doc))
     answer = retrieve(from_file, "password")
     assert (answer.status, answer.reason) == ("not_available", NEEDS_STORE)
+
+
+# --- semantic and hybrid (US1, T020) ---------------------------------------------------------------------------
+
+from graphora.search.retrieve import fuse  # noqa: E402
+from graphora.store import StoredPiece  # noqa: E402
+from search_helpers import HashEmbedder  # noqa: E402
+
+
+def _piece(ord_, path, line=1):
+    return StoredPiece(ord_, path, line, line, "text", None, None, False, "", "", None)
+
+
+def test_fusion_by_hand():
+    pieces = [_piece(0, "a.py"), _piece(1, "b.py"), _piece(2, "c.py")]
+    fused = fuse([0, 2, 1], [1, 0], pieces)  # lexical ranks: 0→1, 2→2, 1→3; semantic: 1→1, 0→2
+    expected = {0: 1 / 61 + 1 / 62, 1: 1 / 63 + 1 / 61, 2: 1 / 62}
+    assert [o for o, _, _ in fused] == [0, 1, 2]
+    assert [s for _, s, _ in fused] == [round(expected[o], 9) for o in (0, 1, 2)]
+    assert [f for _, _, f in fused] == ["both", "both", "lexical"]
+    assert fuse([], [2], pieces) == [(2, round(1 / 61, 9), "semantic")]
+
+
+def test_fusion_ties_follow_path_line_ord():
+    pieces = [_piece(0, "b.py"), _piece(1, "a.py", 9), _piece(2, "a.py", 2)]
+    assert [o for o, _, _ in fuse([], [0, 1, 2], pieces)] == [0, 1, 2]  # distinct ranks, distinct scores
+    tied = fuse([0, 2], [2, 0], pieces)  # 0 and 2 both score 1/61 + 1/62: a.py:2 comes before b.py:1
+    assert [o for o, _, _ in tied] == [2, 0] and tied[0][1] == tied[1][1]
+
+
+@pytest.fixture(scope="module")
+def hybrid():
+    return served_fixture(embedder=HashEmbedder())
+
+
+def test_hybrid_mode_uses_the_index_model_for_the_query(hybrid):
+    served, _, _ = hybrid
+    asked = []
+
+    def factory(setting):
+        asked.append(setting)
+        return HashEmbedder()
+
+    answer = retrieve(served, "where are passwords hashed", configured_model="fake:hash", embedder_factory=factory)
+    assert answer.mode == "hybrid" and asked == ["fake:hash"]
+    assert {h.found for h in answer.hits} <= {"both", "lexical", "semantic"}
+    assert any(h.found == "both" for h in answer.hits)
+    assert not any(n.startswith("semantic search not available") for n in answer.notes)
+
+
+def test_scores_are_rounded_and_repeatable(hybrid):
+    served, _, _ = hybrid
+    factory = lambda s: HashEmbedder()  # noqa: E731
+    first = retrieve(served, "retry with backoff", embedder_factory=factory)
+    second = retrieve(served, "retry with backoff", embedder_factory=factory)
+    assert dumps(first) == dumps(second)
+    assert all(h.score == round(h.score, 9) for h in first.hits)
+
+
+def test_query_model_failure_falls_back_to_lexical(hybrid):
+    served, _, _ = hybrid
+
+    def broken(setting):
+        raise ConnectionError("cannot connect")
+
+    answer = retrieve(served, "password", embedder_factory=broken)
+    assert answer.mode == "lexical" and answer.hits
+    assert "semantic search not available: cannot connect" in answer.notes

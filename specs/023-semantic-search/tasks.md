@@ -236,17 +236,17 @@ answer's facts come only from verified claims.
 
 ### Tests
 
-- [ ] T019 [P] [US1] Add a fake embedder to `backend/tests/conftest.py`: `HashEmbedder(dimensions=64)`, which maps
+- [X] T019 [P] [US1] Add a fake embedder to `backend/tests/conftest.py`: `HashEmbedder(dimensions=64)`, which maps
   the sorted terms of a text to a deterministic L2-normalised vector (sum of per-term vectors seeded by sha256 of
   the term). It implements the `Embedder` protocol (`embed_documents`, `embed_query`, `setting`).
-- [ ] T020 [P] [US1] Extend `backend/tests/unit/test_search_retrieve.py` (semantic and hybrid part):
+- [X] T020 [P] [US1] Extend `backend/tests/unit/test_search_retrieve.py` (semantic and hybrid part):
   - **Fusion**: by hand, with lexical ranks (1, 3) and semantic ranks (2, 1) for two pieces, compute the fused
     scores `1/(60+r)` + `1/(60+r)`, and check the order and that `found` is `both`, `lexical` or `semantic`.
   - **Rounding**: semantic similarities are rounded to 6 decimals and fused scores to 9.
   - **Ties**: they follow path, line, `ord`.
   - **Query model**: the query is embedded with the index's `embed_model`, not the current setting.
   - **Partial index**: a semantic status of `partial` gives mode `lexical`.
-- [ ] T021 [P] [US1] Extend `backend/tests/unit/test_search_index.py`:
+- [X] T021 [P] [US1] Extend `backend/tests/unit/test_search_index.py`:
   - **Batches**: with `HashEmbedder`, embedding goes in batches of 32 in `ord` order, inputs are
     `"{path} · {kind} {name}\n{text}"` cut to 2,000 characters, and vectors are stored float32 and normalised.
   - **Final state**: the status ends `available` with `embedded == pieces` and `dimensions == 64`.
@@ -283,7 +283,7 @@ answer's facts come only from verified claims.
 
 ### Implementation
 
-- [ ] T024 [US1] Implement `backend/src/graphora/search/embed.py`:
+- [X] T024 [US1] Implement `backend/src/graphora/search/embed.py`:
   - **Setting**:
     - the `Embedder` protocol;
     - `setting_from_env()` (`GRAPHORA_EMBED_MODEL`, unset → None);
@@ -293,7 +293,7 @@ answer's facts come only from verified claims.
     model not found with the `ollama pull` hint).
   - **Timeout**: `embedder_from_setting(setting, timeout=...)` sets the client's per-request timeout (research R5).
   - **Scope**: this is the only module naming an embedding provider.
-- [ ] T025 [US1] Implement the semantic part of `build_index` in `backend/src/graphora/search/index.py`, following
+- [X] T025 [US1] Implement the semantic part of `build_index` in `backend/src/graphora/search/index.py`, following
   data-model.md § Semantic state rules:
   1. write the lexical index with semantic status `embedding`;
   2. embed in batches in `ord` order with a deadline of `seconds`, with a per-request timeout of `min(60, time
@@ -301,7 +301,7 @@ answer's facts come only from verified claims.
   3. write vectors per batch with `put_search_vectors`;
   4. finish with `update_search_status`: `available`, `partial` or `not_available` with `time_limit`, `stopped`,
      `model_unavailable: …` or `error: …`.
-- [ ] T026 [US1] Add the vector matrix to `LoadedIndex` (NumPy float32, rows in `ord` order, only embedded pieces)
+- [X] T026 [US1] Add the vector matrix to `LoadedIndex` (NumPy float32, rows in `ord` order, only embedded pieces)
   and the hybrid path to `retrieve`:
   - cosine = dot product over the top 100;
   - reciprocal rank fusion with `RRF_K = 60` over the top `FUSE_TOP` of each list;
