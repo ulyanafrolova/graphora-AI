@@ -75,6 +75,12 @@ def build_index(
     return IndexReport(len(found), stats.files_indexed, mode, semantic, reason, model, dims)
 
 
+def report_from_header(header: SearchHeader) -> IndexReport:
+    mode = "hybrid" if header.semantic == "available" else "lexical"
+    return IndexReport(header.pieces, header.files_indexed, mode, header.semantic, header.reason, header.embed_model,
+                       header.dimensions)
+
+
 def record_failure(store: Store, repository: str, snapshot: str, exc: BaseException) -> IndexReport:
     """An indexing error, recorded on the index when there is one (FR-005)."""
     reason = f"error: {type(exc).__name__}: {exc}".splitlines()[0][:200]
@@ -86,3 +92,12 @@ def record_failure(store: Store, repository: str, snapshot: str, exc: BaseExcept
         return IndexReport(header.pieces, header.files_indexed, "lexical", "not_available", reason,
                            header.embed_model, header.dimensions)
     return IndexReport(0, 0, "lexical", "not_available", reason, "", None)
+
+
+def record_model_unavailable(store: Store, repository: str, snapshot: str, reason: str) -> IndexReport:
+    """The lexical index is written; the configured model could not even be set up."""
+    header = store.get_search_index(repository, snapshot)
+    assert header is not None
+    store.update_search_status(repository, snapshot, semantic="not_available", reason=reason, embedded=0,
+                               dimensions=None, embed_model="")
+    return IndexReport(header.pieces, header.files_indexed, "lexical", "not_available", reason, "", None)

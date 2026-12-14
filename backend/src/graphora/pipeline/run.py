@@ -69,6 +69,7 @@ def run_pipeline(
     index: bool = True,
     index_seconds: float = EMBED_SECONDS,
     stopped: Callable[[], bool] = lambda: False,
+    embed_model: str | None = None,
 ) -> PipelineResult:
     """Resolve (GitHub), reuse or fetch, analyze and store. Raises the ingest, limit and store errors as is."""
     sha = None
@@ -77,7 +78,8 @@ def run_pipeline(
         sha = github.resolve_sha(source, deadline)
         stored = store.find_reusable(f"github.com/{source.owner}/{source.repo}", sha)
         if stored is not None and (not history or history_final(stored.graph)):  # nothing to download (005 FR-008)
-            return PipelineResult(stored, "reused", None)
+            report = _search_index(store, stored, None, "reused", index, on_stage, index_seconds, stopped, embed_model)
+            return PipelineResult(stored, "reused", None, report)
     on_stage("fetching")
     with fetch_snapshot(source, limits.ingest(), deadline, sha=sha, workdir=workdir) as fetched:
         on_stage("analyzing")
@@ -86,11 +88,10 @@ def run_pipeline(
         result = dataclasses.replace(result, doc=doc)
         on_stage("storing")
         stored_result = store.put(fetched.repository, result)
-    report = None
-    if index and stored_result.action != "reused":
-        on_stage("indexing")
-        report = index_snapshot(store, stored_result.analysis.repository, stored_result.analysis.snapshot,
-                                result.doc, index_seconds, stopped)
+    report = _search_index(
+        store, stored_result.analysis, result.doc, stored_result.action, index, on_stage, index_seconds, stopped,
+        embed_model,
+    )
     info = None
     if isinstance(source, GitHubSource):
         info = f"fetched {fetched.repository} at {fetched.snapshot}"
@@ -99,15 +100,55 @@ def run_pipeline(
     return PipelineResult(stored_result.analysis, stored_result.action, info, report)
 
 
+def _search_index(
+    store: Store,
+    saved: StoredAnalysis,
+    doc: GraphDocument | None,
+    action: Action,
+    index: bool,
+    on_stage: Callable[[Stage], None],
+    seconds: float,
+    stopped: Callable[[], bool],
+    embed_model: str | None,
+) -> IndexReport | None:
+    """A new or replaced analysis is indexed; a reused one only when its index is missing or stale (023 R9)."""
+    if not index:
+        return None
+    from graphora.search.index import report_from_header
+    from graphora.search.loaded import is_stale
+
+    header = store.get_search_index(saved.repository, saved.snapshot)
+    if action == "reused" and header is not None and not is_stale(header, embed_model):
+        return report_from_header(header)
+    on_stage("indexing")
+    if doc is None:
+        from graphora.graph.load import loads
+
+        doc = loads(saved.graph)
+    return index_snapshot(store, saved.repository, saved.snapshot, doc, seconds, stopped, embed_model)
+
+
 def index_snapshot(
-    store: Store, repository: str, snapshot: str, doc: GraphDocument, seconds: float, stopped: Callable[[], bool]
+    store: Store,
+    repository: str,
+    snapshot: str,
+    doc: GraphDocument,
+    seconds: float,
+    stopped: Callable[[], bool],
+    embed_model: str | None = None,
 ) -> IndexReport:
     """Build the search index of a stored snapshot (023 research R9). It has its own deadline, not the analysis
     deadline: the analysis is already stored. A long semantic indexing keeps a job worker busy until it ends;
     jobs can skip it, and `serve` can run more workers. Every failure is recorded on the index, never raised."""
-    from graphora.search.index import build_index, record_failure
+    from graphora.search.embed import EmbedUnavailable, embedder_from_setting
+    from graphora.search.index import build_index, record_failure, record_model_unavailable
 
     try:
-        return build_index(store, repository, snapshot, doc, seconds=seconds, stopped=stopped)
+        try:
+            embedder = None if not embed_model else embedder_from_setting(embed_model)
+        except EmbedUnavailable as exc:
+            build_index(store, repository, snapshot, doc, seconds=seconds, stopped=stopped)
+            return record_model_unavailable(store, repository, snapshot, exc.message)
+        return build_index(store, repository, snapshot, doc, embedder=embedder, seconds=seconds, stopped=stopped)
     except Exception as exc:  # noqa: BLE001 — indexing never fails the analysis (FR-005)
         return record_failure(store, repository, snapshot, exc)

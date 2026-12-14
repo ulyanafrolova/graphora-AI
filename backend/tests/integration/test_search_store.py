@@ -137,3 +137,56 @@ def test_pipeline_indexes_after_storing_and_never_fails_the_analysis(store, monk
     failed = run_pipeline(source, PipelineLimits(), store, Deadline(300), stages.append, history=False)
     assert failed.action == "replaced"
     assert failed.index.semantic == "not_available" and failed.index.reason.startswith("error: ZeroDivisionError")
+
+
+def test_analyze_store_prints_the_index_line(database_url, store, monkeypatch):
+    from conftest import FIXTURES, run_analyze
+
+    monkeypatch.delenv("GRAPHORA_EMBED_MODEL", raising=False)
+    repo = FIXTURES / "search-app" / "repo"
+    code, _, err = run_analyze(repo, "--store", "--database", database_url, "--no-history")
+    assert code == 0
+    assert err.strip().splitlines()[-1].endswith("files (lexical: semantic search not available: no_model)")
+
+    store._conn.execute("UPDATE analyses SET extractors = '{}'")
+    code, _, err = run_analyze(repo, "--store", "--database", database_url, "--no-history", "--embed-model", "nonsense")
+    assert code == 0
+    assert "semantic search not available: model_unavailable: expected provider:model" in err
+
+    store._conn.execute("UPDATE analyses SET extractors = '{}'")
+    code, _, err = run_analyze(repo, "--store", "--database", database_url, "--no-history", "--no-index")
+    assert code == 0 and "indexed" not in err
+
+
+def test_reuse_indexes_only_a_missing_or_stale_index(store):
+    from conftest import FIXTURES
+    from graphora.ingest.source import LocalSource
+    from graphora.ingest.walk import Deadline
+    from graphora.pipeline import PipelineLimits, run_pipeline
+    from search_helpers import HashEmbedder
+
+    source = LocalSource(FIXTURES / "search-app" / "repo")
+
+    def run(**kw):
+        stages = []
+        result = run_pipeline(source, PipelineLimits(), store, Deadline(300), stages.append, history=False, **kw)
+        return result, stages
+
+    first, _ = run()
+    repo, snap = first.analysis.repository, first.analysis.snapshot
+    again, stages = run()
+    assert again.action == "reused" and "indexing" not in stages and again.index == first.index
+
+    store.delete_search_index(repo, snap)
+    missing, stages = run()
+    assert "indexing" in stages and store.get_search_index(repo, snap) is not None
+
+    # a hybrid index is kept when the setting is unset (FR-017) and rebuilt for another configured model
+    from graphora.graph.load import loads
+    from graphora.search.index import build_index
+
+    build_index(store, repo, snap, loads(first.analysis.graph), embedder=HashEmbedder())
+    kept, stages = run()
+    assert "indexing" not in stages and kept.index.mode == "hybrid"
+    other, stages = run(embed_model="nonsense")
+    assert "indexing" in stages and other.index.mode == "lexical"

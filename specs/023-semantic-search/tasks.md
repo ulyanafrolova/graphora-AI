@@ -317,7 +317,7 @@ answer's facts come only from verified claims.
   prompt in `backend/src/graphora/agents/prompts.py`. Add: "When the question names no file or symbol, call
   search_code first. A hit shows where to look; that it answers the question is likely, never a fact." Keep the
   existing sentences.
-- [ ] T029 [US1] Pass the embedder setting through `run_pipeline` (new `embed_model: str | None` argument), the CLI
+- [X] T029 [US1] Pass the embedder setting through `run_pipeline` (new `embed_model: str | None` argument), the CLI
   `analyze` (`--embed-model`, `--no-index`, `--index-seconds`) and `serve` (`--embed-model`, used by jobs) in
   `backend/src/graphora/cli/__init__.py` and `backend/src/graphora/pipeline/jobs.py`.
 

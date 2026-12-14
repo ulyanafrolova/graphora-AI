@@ -126,6 +126,7 @@ def _result(result: PipelineResult) -> dict[str, Any]:
         "edges": len(doc["edges"]),
         "unresolved": sum(1 for e in doc["edges"] if e["confidence"] == "unresolved"),
         "warnings": sorted(saved.warnings),
+        **({} if result.index is None else {"index": result.index.to_dict()}),
     }
 
 
@@ -166,6 +167,7 @@ class JobRunner:
         work_dir: Path | None = None,
         pipeline: Callable[..., PipelineResult] = run_pipeline,
         open_store: Callable[[str], Any] = _open_store,
+        embed_model: str | None = None,
     ) -> None:
         if workers < 1 or queue_size < 1:
             raise ValueError("workers and queue_size must be at least 1")
@@ -176,6 +178,7 @@ class JobRunner:
         self.work_dir = work_dir if work_dir is not None else Path(tempfile.gettempdir()) / "graphora-jobs"
         self._pipeline = pipeline
         self._open_store = open_store
+        self.embed_model = embed_model  # 023: the embedding model of the search index, None for lexical only
         self._lock = threading.Lock()
         self._wake = threading.Condition(self._lock)
         self._jobs: dict[str, _Job] = {}
@@ -335,7 +338,7 @@ class JobRunner:
             store = self._open_store(self.database_url)
             outcome = self._pipeline(
                 job.source, job.limits, store, deadline, lambda stage: self._set_stage(job, stage), workdir=workdir,
-                history=job.history,
+                history=job.history, stopped=self._stop.is_set, embed_model=self.embed_model,
             )
             self._finish(job, _result(outcome), None)
         except BaseException as exc:  # noqa: BLE001 — every failure becomes a status (FR-008)
