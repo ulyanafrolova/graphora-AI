@@ -30,9 +30,9 @@ commit, pushed right after. Messages are short, lowercase and English.
 
 ## Phase 1: Setup
 
-- [ ] T001 Add `numpy` to `[project].dependencies` in `backend/pyproject.toml`, pinned to the current release
+- [X] T001 Add `numpy` to `[project].dependencies` in `backend/pyproject.toml`, pinned to the current release
   with `==` like the other dependencies. Run `uv lock` and `uv sync`.
-- [ ] T002 Create the package `backend/src/graphora/search/` with:
+- [X] T002 Create the package `backend/src/graphora/search/` with:
   - `__init__.py`: a one-line docstring referencing `specs/023-semantic-search` and
     `CHUNKER_VERSION = "chunker@1.0.0"`;
   - `limits.py`, with these names:
@@ -42,7 +42,7 @@ commit, pushed right after. Messages are short, lowercase and English.
     - `MAX_QUERY_CHARS = 500`, `DEFAULT_LIMIT = 10`, `MAX_LIMIT = 50`;
     - `EXPAND_HITS = 5`, `EXPAND_NEIGHBORS = 5`, `SNIPPET_LINES = 8`, `TOOL_SNIPPET_LINES = 4`,
       `SNIPPET_CHARS = 200`, `RRF_K = 60`, `FUSE_TOP = 100`.
-- [ ] T003 Create the evaluation corpus `fixtures/repos/search-app/repo/`: a small app about 22 files long, with
+- [X] T003 Create the evaluation corpus `fixtures/repos/search-app/repo/`: a small app about 22 files long, with
   plain Python packages at the root (no `pyproject.toml`, so imports resolve from the root).
   - **No 015 edges**: no FastAPI or Flask route decorators and no `fetch` or `axios` calls, so 015 adds no
     `http_call` edges.
@@ -70,7 +70,7 @@ commit, pushed right after. Messages are short, lowercase and English.
     - `web/src/transport.ts` (`post(path, body)` on an injected client), `web/src/api.ts` (`login`, `charge`, which
       import transport), `web/src/auth/session.ts` (`storeToken`, `clearToken`), `web/src/checkout.ts`
       (`startCheckout`, which imports api and session).
-- [ ] T004 Write `fixtures/repos/search-app/expected.json` **by hand**, in the format of the other fixtures (see
+- [X] T004 Write `fixtures/repos/search-app/expected.json` **by hand**, in the format of the other fixtures (see
   `fixtures/repos/py-flat/expected.json`):
   - every file node with its definitions and lines;
   - every import edge, external and unresolved node.
