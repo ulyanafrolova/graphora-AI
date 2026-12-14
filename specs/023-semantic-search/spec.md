@@ -274,4 +274,4 @@ every mode and that a hand-made case with a known rank gives the expected number
 - No secret filtering is added: Graphora analyzes public repositories, and `read_lines` already returns file text.
 - The retrieval question set lives next to the fixtures and is written by hand, like `expected.json`; it is also
   part of the course evaluation (benchmark 016 can reuse it).
-- Ownership: Ulyana (agents) owns the search module; the MCP tool is reviewed by Anna, owner of `mcp/`.
+- Ownership: Ulyana implements the whole feature, including the MCP tool in `mcp/` (agreed with Anna, owner of `mcp/`).
