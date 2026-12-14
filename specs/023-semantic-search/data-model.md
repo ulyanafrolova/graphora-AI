@@ -88,7 +88,7 @@ CREATE TABLE IF NOT EXISTS search_pieces (
 | `matched` | list[str] | Query terms found in the piece, sorted |
 | `snippet` | list[{`n`, `text`}] | At most 8 lines. For a definition: from its line; otherwise: around the anchor. Each line is at most 200 characters |
 | `citation` | Claim \| null | `definition` or `mention` claim (research R3); null when the piece has no anchor |
-| `neighbors` | {`incoming`, `outgoing`} \| null | First K = 5 file hits only. Up to 5 each: `{path, line, confidence, also_hit?}` with a `dependency` claim |
+| `neighbors` | {`incoming`, `outgoing`} \| null | First K = 5 hits in analyzed files (not document sections). Up to 5 files each (external packages are left out): `{path, line, confidence, also_hit?}` with a `dependency` claim |
 
 ## SearchAnswer
 

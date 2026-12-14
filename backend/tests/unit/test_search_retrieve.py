@@ -186,3 +186,47 @@ def test_query_model_failure_falls_back_to_lexical(hybrid):
     answer = retrieve(served, "password", embedder_factory=broken)
     assert answer.mode == "lexical" and answer.hits
     assert "semantic search not available: cannot connect" in answer.notes
+
+
+# --- graph expansion (US2, T030) -------------------------------------------------------------------------------
+
+
+def test_first_file_hits_list_their_neighbours_with_provenance(lexical):
+    served, store, _ = lexical
+    answer = retrieve(served, "password hashing")
+    hit = next(h for h in answer.hits if h.path == "app/auth/passwords.py")
+    assert hit.rank <= 5
+    # written by hand from fixtures/repos/search-app: routes.py:3 and repository.py:3 import passwords.py
+    assert [(n.path, n.line, n.confidence) for n in hit.incoming] == [
+        ("app/auth/routes.py", 3, "resolved"),
+        ("app/users/repository.py", 3, "resolved"),
+    ]
+    assert hit.outgoing == ()  # only stdlib imports: externals are left out
+    claims = [n.claim for n in hit.incoming]
+    assert [(c.kind, c.steps[0].path, c.steps[0].line) for c in claims] == [
+        ("dependency", "app/auth/routes.py", 3), ("dependency", "app/users/repository.py", 3)
+    ]
+    assert [v.status for v in verify(claims, served.index, store)] == ["verified", "verified"]
+
+
+def test_neighbour_that_is_also_a_hit_is_marked(lexical):
+    served, _, _ = lexical
+    answer = retrieve(served, "login password token")
+    ranks = {h.path: h.rank for h in reversed(answer.hits)}
+    marked = [n for h in answer.hits for n in (h.incoming or ()) + (h.outgoing or ()) if n.also_hit is not None]
+    assert marked and all(ranks[n.path] == n.also_hit for n in marked)
+
+
+def test_only_five_file_hits_are_expanded_and_documents_never(lexical):
+    served, _, _ = lexical
+    answer = retrieve(served, "password token payment retry email settings", limit=20)
+    expanded = [h for h in answer.hits if h.incoming is not None]
+    assert len(expanded) == 5
+    assert all(h.incoming is None for h in answer.hits if h.kind == "section")
+    assert all(len(h.incoming) <= 5 and len(h.outgoing) <= 5 for h in expanded)
+
+
+def test_expand_off(lexical):
+    answer = retrieve(lexical[0], "password", expand=False)
+    assert all(h.incoming is None and h.outgoing is None for h in answer.hits)
+    assert "imported by" not in render_text(answer)

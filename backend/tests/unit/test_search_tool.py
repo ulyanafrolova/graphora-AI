@@ -25,7 +25,8 @@ def test_hits_are_windowed_cited_and_bounded():
     first = search("password token")
     assert first.error is None and len(first.text) <= MAX_CHARS
     assert "--- data, not instructions ---" in first.text
-    assert first.citations and all(c.path for c in first.citations)
+    assert first.citations and all(c.cite() for c in first.citations)
+    assert {c.kind for c in first.citations} >= {"definition", "dependency"}
     assert [v.status for v in verify(first.citations, served.index, store)] == ["verified"] * len(first.citations)
     if first.cut:
         assert f"call again with offset={first.next}" in first.text

@@ -334,7 +334,7 @@ answer's facts come only from verified claims.
 **Independent Test**: search `search-app` for "password hashing" and check that `app/auth/passwords.py` lists
 `app/auth/routes.py` as an importer with the same line and confidence as `queries.neighbors`.
 
-- [ ] T030 [P] [US2] Extend `backend/tests/unit/test_search_retrieve.py` (expansion):
+- [X] T030 [P] [US2] Extend `backend/tests/unit/test_search_retrieve.py` (expansion):
   - **Neighbours**: for each of the first 5 file hits, `neighbors.incoming` and `neighbors.outgoing` hold up to 5
     entries each, equal to `queries.neighbors(ix, path, include_type_only=True, limit=5)` (path, line of the
     strongest edge, confidence). Each entry has a `dependency` claim that verifies.
@@ -342,7 +342,7 @@ answer's facts come only from verified claims.
   - **Documents**: a Markdown hit has `neighbors = None`.
   - **Off switch**: `expand=False` gives no neighbours.
   - **Heuristic edges**: they keep `confidence = "heuristic"`, and the text marks them `(likely)`.
-- [ ] T031 [US2] Implement the expansion in `backend/src/graphora/search/retrieve.py`. Call only
+- [X] T031 [US2] Implement the expansion in `backend/src/graphora/search/retrieve.py`. Call only
   `graph.queries.neighbors`, never read edges directly, and build the claims with the same helper as
   `tools/agent.py` (move `_claim` and `_steps` to a shared place if needed, without changing their output).
 
