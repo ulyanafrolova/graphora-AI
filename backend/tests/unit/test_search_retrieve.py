@@ -53,7 +53,7 @@ def test_every_citation_verifies(lexical):
     assert len(claims) > 30
     verdicts = verify(claims, served.index, store)
     assert [v.status for v in verdicts] == ["verified"] * len(claims), [
-        (c.path, c.line, c.symbol, v.reason) for c, v in zip(claims, verdicts) if v.status != "verified"
+        (c.path, c.line, c.symbol, v.reason) for c, v in zip(claims, verdicts, strict=True) if v.status != "verified"
     ]
 
 
