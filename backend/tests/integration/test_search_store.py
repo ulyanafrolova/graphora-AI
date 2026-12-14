@@ -109,3 +109,31 @@ def test_open_adds_the_tables_and_keeps_store_version_1(database_url, store):
         assert again.get_search_index("x", "content:" + "0" * 16) is None
     finally:
         again.close()
+
+
+def test_pipeline_indexes_after_storing_and_never_fails_the_analysis(store, monkeypatch):
+    from conftest import FIXTURES
+    from graphora.ingest.source import LocalSource
+    from graphora.ingest.walk import Deadline
+    from graphora.pipeline import PipelineLimits, run_pipeline
+    from graphora.search import index as index_module
+
+    stages = []
+    source = LocalSource(FIXTURES / "search-app" / "repo")
+    result = run_pipeline(source, PipelineLimits(), store, Deadline(300), stages.append, history=False)
+    assert stages[-2:] == ["storing", "indexing"]
+    assert (result.index.mode, result.index.semantic, result.index.reason) == ("lexical", "not_available", "no_model")
+    assert result.index.line().startswith(f"indexed {result.index.pieces:,} pieces of 25 files (lexical")
+    header = store.get_search_index(result.analysis.repository, result.analysis.snapshot)
+    assert header.pieces == result.index.pieces and header.generation == store.analysis_sha256(
+        result.analysis.repository, result.analysis.snapshot)
+
+    skipped = run_pipeline(source, PipelineLimits(), store, Deadline(300), stages.append, history=False, index=False)
+    assert skipped.index is None
+
+    store.delete_search_index(result.analysis.repository, result.analysis.snapshot)
+    store._conn.execute("UPDATE analyses SET extractors = '{}'")  # force a replace, then a failing indexer
+    monkeypatch.setattr(index_module, "pieces", lambda doc, texts: 1 / 0)
+    failed = run_pipeline(source, PipelineLimits(), store, Deadline(300), stages.append, history=False)
+    assert failed.action == "replaced"
+    assert failed.index.semantic == "not_available" and failed.index.reason.startswith("error: ZeroDivisionError")

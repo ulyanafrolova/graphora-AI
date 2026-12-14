@@ -45,7 +45,7 @@ def _cli(argument, *args):
 
 def test_local_folder(store):
     result, stages = _run(LocalSource(FIXTURES / "py-flat" / "repo"), store)
-    assert stages == ["fetching", "analyzing", "storing"]
+    assert stages == ["fetching", "analyzing", "storing", "indexing"]
     assert result.action == "stored" and result.fetched is None
     assert result.analysis.repository == "repo"
     assert _cli(FIXTURES / "py-flat" / "repo") == result.analysis.graph
@@ -55,7 +55,7 @@ def test_zip(store, tmp_path):
     archive = tmp_path / "app.zip"
     archive.write_bytes(fixture_zip("ts-app"))
     result, stages = _run(ZipSource(archive), store, workdir=tmp_path)
-    assert stages == ["fetching", "analyzing", "storing"]
+    assert stages == ["fetching", "analyzing", "storing", "indexing"]
     assert result.fetched == "extracted app.zip"
     assert result.analysis.repository == "app"
     assert _cli(archive) == result.analysis.graph
@@ -65,7 +65,7 @@ def test_zip(store, tmp_path):
 def test_github_then_reuse(store, github):
     """Without history: a failed or skipped history makes the next run with history fetch again (014 FR-018)."""
     first, stages = _run(GitHubSource("o", "r", None), store, history=False)
-    assert stages == ["resolving", "fetching", "analyzing", "storing"]
+    assert stages == ["resolving", "fetching", "analyzing", "storing", "indexing"]
     assert (first.action, first.fetched) == ("stored", f"fetched github.com/o/r at {SHA}")
     assert first.analysis.snapshot == SHA
 
@@ -77,5 +77,5 @@ def test_github_then_reuse(store, github):
     assert _cli("https://github.com/o/r", "--no-history") == first.analysis.graph
 
     third, stages = _run(GitHubSource("o", "r", None), store)
-    assert stages == ["resolving", "fetching", "analyzing", "storing"]
+    assert stages == ["resolving", "fetching", "analyzing", "storing"]  # reused: the index is already there
     assert len(github.urls("codeload.github.com")) == 3  # first run, the plain CLI run, this run

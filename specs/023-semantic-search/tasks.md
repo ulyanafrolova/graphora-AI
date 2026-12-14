@@ -203,7 +203,7 @@ commit, pushed right after. Messages are short, lowercase and English.
     3. writes the index with `lexical` status, `semantic = "not_available"`, `reason = "no_model"` when
        `embedder` is None.
   - Returns an `IndexReport` with pieces, files, mode, semantic, reason.
-- [ ] T018 Wire indexing into `backend/src/graphora/pipeline/run.py`:
+- [X] T018 Wire indexing into `backend/src/graphora/pipeline/run.py`:
   - add the stage `indexing` to `Stage`;
   - after `store.put`, call `build_index` unless `index=False`;
   - the reuse case (a reused analysis whose index is missing or stale, including the GitHub fast path that returns
