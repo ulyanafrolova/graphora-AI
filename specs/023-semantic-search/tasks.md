@@ -426,7 +426,7 @@ HTTP gives equal bytes.
   contracts/interfaces.md § CLI (store mode only; `--database`, `--repository`, `--snapshot`, `--limit`,
   `--no-expand`, `--format`, `--embed-model`, `--index-seconds`). Print the index line after the store line in
   `analyze --store`.
-- [ ] T036 [US4] Add the MCP tool `search_code` and the `graph_overview` search line to
+- [X] T036 [US4] Add the MCP tool `search_code` and the `graph_overview` search line to
   `backend/src/graphora/mcp/server.py`:
   - the tool takes `query`, `limit=10` ("1–50") and `expand=True`;
   - it is registered inside the `if served.store is not None` block, with `READ_ONLY`;
