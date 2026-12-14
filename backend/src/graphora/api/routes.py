@@ -60,6 +60,19 @@ def _missing(store: Store, repository: str, snapshot: str) -> Exception:
     return not_found(f"snapshot not found: {repository} {snapshot}")
 
 
+def _search_info(runner: JobRunner | None) -> dict[str, object]:
+    """023: the embedding model of new indexes (None: lexical only) and the search limits."""
+    from graphora.search.embed import setting_from_env
+    from graphora.search.limits import DEFAULT_LIMIT, EMBED_SECONDS, MAX_LIMIT, MAX_QUERY_CHARS
+
+    model = (runner.embed_model if runner is not None else None) or setting_from_env()
+    return {
+        "embed_model": model,
+        "limits": {"query_chars": MAX_QUERY_CHARS, "limit": DEFAULT_LIMIT, "max_limit": MAX_LIMIT,
+                   "embed_seconds": EMBED_SECONDS},
+    }
+
+
 def stored_index(store: Store, repository: str, snapshot: str) -> queries.GraphIndex:
     """The index of a stored analysis; 404 when it is not stored, 409 when its graph schema is old."""
     stored = store.get_analysis(repository, snapshot)
@@ -87,6 +100,7 @@ def router(store: Store, runner: JobRunner | None = None, asks: AskService | Non
                     "limits": {"tool_calls": MAX_TOOL_CALLS, "revisions": MAX_REVISIONS},
                 },
                 "jobs": {"enabled": runner is not None, "limits": limits},
+                "search": _search_info(runner),
                 "mcp_tools": [{"name": name, "description": TOOLS[name]} for name in sorted(TOOLS)],
             }
         )

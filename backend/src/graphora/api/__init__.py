@@ -50,6 +50,9 @@ def create_app(
     errors.install(app)
     app.include_router(router(store, runner, asks))
     app.include_router(questions.router(store))
+    from graphora.api import search
+
+    app.include_router(search.router(store, None if runner is None else runner.embed_model))
     if runner is not None:
         app.include_router(jobs.router(runner))
     if asks is not None:

@@ -396,7 +396,7 @@ FR-015, FR-017).
 **Independent Test**: for stored `search-app`, the same query over CLI `--format json`, MCP structured content and
 HTTP gives equal bytes.
 
-- [ ] T034 [P] [US4] Write `backend/tests/integration/test_search_surfaces.py` (marked `db`):
+- [X] T034 [P] [US4] Write `backend/tests/integration/test_search_surfaces.py` (marked `db`):
   - **CLI `index`**:
     - prints `indexed N pieces of M files (lexical: semantic search not available: no_model)`;
     - exit codes 0, 2, 3, 4 as in contracts/interfaces.md.
@@ -431,7 +431,7 @@ HTTP gives equal bytes.
   - the tool takes `query`, `limit=10` ("1–50") and `expand=True`;
   - it is registered inside the `if served.store is not None` block, with `READ_ONLY`;
   - its description is fixed text.
-- [ ] T037 [US4] Add the route `GET /api/v1/search` in a new `backend/src/graphora/api/search.py`, using the 018
+- [X] T037 [US4] Add the route `GET /api/v1/search` in a new `backend/src/graphora/api/search.py`, using the 018
   parameter helpers (`_params`, `_INT`, `bad_request`, `not_found`, `stored_index`).
   - Keep an LRU cache of 4 `LoadedIndex` objects keyed by (repository, snapshot, generation, chunker,
     embed_model, semantic, embedded).
