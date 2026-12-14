@@ -453,7 +453,7 @@ HTTP gives equal bytes.
 **Independent Test**: `eval-search` on stored `search-app` with `HashEmbedder` reports the metrics for every mode,
 and a hand-made ranking gives the expected recall and MRR.
 
-- [ ] T038 [US5] Write `bench/search/questions.json` **by hand** over `search-app`, in the format of data-model.md
+- [X] T038 [US5] Write `bench/search/questions.json` **by hand** over `search-app`, in the format of data-model.md
   § RetrievalQuestion. There are 24 questions, with the relevant places from reading the fixture:
   - **12 `no_name`**, for example:
     - "where are passwords hashed?" → `app/auth/passwords.py` `hash_password`;
