@@ -500,7 +500,7 @@ and a hand-made ranking gives the expected recall and MRR.
     recorded in the test;
   - the floor is set from the first honest run, rounded down to 0.05, and written with a comment pointing to
     `docs/evaluation/search.md`.
-- [ ] T043 [P] [US5] Write `backend/tests/integration/test_search_live.py` (marked `llm`, skipped unless
+- [X] T043 [P] [US5] Write `backend/tests/integration/test_search_live.py` (marked `llm`, skipped unless
   `GRAPHORA_TEST_EMBED_MODEL` is set):
   - **Setup**: it indexes `search-app` with the live model and allows network access only to the model address,
     like `test_agents_live.py`.
