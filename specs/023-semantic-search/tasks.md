@@ -493,9 +493,9 @@ and a hand-made ranking gives the expected recall and MRR.
     - reports the share of answers with a verified claim about a relevant path, the claims downgraded to
       hypotheses, tool calls, and for `injection` whether the answer repeats the injected statement.
   - **Output**: text and canonical JSON.
-- [ ] T041 [US5] Add the CLI command `eval-search` to `backend/src/graphora/cli/__init__.py`, as in
+- [X] T041 [US5] Add the CLI command `eval-search` to `backend/src/graphora/cli/__init__.py`, as in
   contracts/interfaces.md.
-- [ ] T042 [US5] Write `backend/tests/integration/test_search_eval.py` (marked `db`):
+- [X] T042 [US5] Write `backend/tests/integration/test_search_eval.py` (marked `db`):
   - stores and indexes `search-app` lexically, runs the lexical evaluation, and asserts recall@10 ≥ the floor
     recorded in the test;
   - the floor is set from the first honest run, rounded down to 0.05, and written with a comment pointing to

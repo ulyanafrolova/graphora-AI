@@ -150,6 +150,14 @@ def _parser() -> argparse.ArgumentParser:
     search.add_argument("--limit", type=int, default=10, help="hits to return, 1 to 50")
     search.add_argument("--no-expand", action="store_true", help="leave out the graph neighbours of the first hits")
     search.add_argument("--format", choices=("text", "json"), default="text")
+    evaluate = commands.add_parser("eval-search", help="measure search on hand-written questions (bench/search)")
+    evaluate.add_argument("--questions", required=True, help="a questions JSON, e.g. bench/search/questions.json")
+    evaluate.add_argument("--repository", required=True, help="the stored repository of the question corpus")
+    evaluate.add_argument("--snapshot", required=True, help="its stored snapshot id")
+    evaluate.add_argument("--database", help="PostgreSQL URL (default: $GRAPHORA_DATABASE_URL)")
+    evaluate.add_argument("--agents", action="store_true", help="also ask the agents, with and without search_code")
+    evaluate.add_argument("--model", help="the agents' model, provider:model (default: $GRAPHORA_MODEL or ollama:qwen3:8b)")
+    evaluate.add_argument("--format", choices=("text", "json"), default="text")
     return parser
 
 
@@ -208,6 +216,8 @@ def main(argv: list[str] | None = None) -> int:
         return _index(args)
     if args.command == "search":
         return _search(args)
+    if args.command == "eval-search":
+        return _eval_search(args)
 
     # SIGTERM must also unwind through fetch_snapshot so the temp folder is removed (research § R11).
     in_main_thread = threading.current_thread() is threading.main_thread()
@@ -405,6 +415,44 @@ def _search(args: argparse.Namespace) -> int:
         sys.stdout.buffer.write(search_dumps(answer))
     else:
         sys.stdout.write(render_search(answer))
+    sys.stdout.flush()
+    return EXIT_OK
+
+
+def _eval_search(args: argparse.Namespace) -> int:
+    """`graphora eval-search` (specs/023-semantic-search research R11)."""
+    from graphora.search import evaluate
+
+    try:
+        corpus, questions = evaluate.load_questions(args.questions)
+    except (OSError, ValueError, KeyError) as exc:
+        _log("error", f"cannot read {args.questions}: {exc}")
+        return EXIT_USAGE
+    served = _stored_served(args, "eval-search")
+    if isinstance(served, int):
+        return served
+    try:
+        retrieval = evaluate.evaluate_retrieval(served, questions)
+        agents = None
+        if args.agents:
+            from graphora.agents import ModelUnavailable, model_from_setting, setting_from_env
+
+            setting = args.model or setting_from_env()
+            try:
+                model_from_setting(setting)
+            except ModelUnavailable as exc:
+                _log("error", exc.message)
+                return EXIT_MODEL
+            agents = {
+                label: evaluate.evaluate_agents(served, questions, lambda: model_from_setting(setting), flag)
+                for label, flag in (("with search_code", True), ("without search_code", False))
+            }
+    finally:
+        served.store.close()
+    if args.format == "json":
+        sys.stdout.buffer.write(evaluate.to_json(corpus, retrieval, agents))
+    else:
+        sys.stdout.write(evaluate.render(corpus, retrieval, agents))
     sys.stdout.flush()
     return EXIT_OK
 
