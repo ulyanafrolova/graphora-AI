@@ -75,6 +75,9 @@ the "why").
 - **Terms**: identifiers are split at `_`, `-`, `.`, `/`, camelCase and PascalCase boundaries, and digit runs
   (`getHTTPResponse2` → `get http response 2`), then lowercased. The whole identifier, lowercased, is also kept,
   so an exact name still ranks first. Words of comments and document text are tokenized the same way.
+- **Stemming** (found in implementation): a light English suffix rule for ASCII words (`-s`, `-sses`, `-ies`,
+  `-ied`, `-ed`, `-ing`), so "passwords hashed" meets `hash_password`. No stemming for other languages, and none
+  for the whole identifier.
 - **Fields**: a piece's name terms and path terms count 3 times; body terms count once.
 - **Stop words**: a fixed list of about 40 English function words, plus language keywords that carry no meaning
   (`def`, `class`, `import`, `from`, `return`, `const`, `let`, `var`, `public`, `private`, `static`, `using`,

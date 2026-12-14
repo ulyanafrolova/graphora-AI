@@ -90,7 +90,7 @@ commit, pushed right after. Messages are short, lowercase and English.
 
 ### Tests
 
-- [ ] T005 [P] Write `backend/tests/unit/test_search_terms.py` for `search.terms`:
+- [X] T005 [P] Write `backend/tests/unit/test_search_terms.py` for `search.terms`:
   - `split_identifier("getHTTPResponse2") == ["get", "http", "response", "2"]`;
   - `snake_case`, `kebab-case`, `dotted.name` and `path/to/file.py` split at their separators;
   - `tokens("def hash_password(raw):")` keeps `hash`, `password`, `raw` and the whole lowercased identifier
@@ -155,7 +155,7 @@ commit, pushed right after. Messages are short, lowercase and English.
 
 ### Implementation
 
-- [ ] T010 Implement `backend/src/graphora/search/terms.py`: `split_identifier`, `tokens`, `STOP_WORDS` (about 40
+- [X] T010 Implement `backend/src/graphora/search/terms.py`: `split_identifier`, `tokens`, `STOP_WORDS` (about 40
   English function words plus the keywords of research R4) and `piece_terms(name, path, body) -> str` (sorted
   `term:count`, field weight 3 for name and path).
 - [ ] T011 Implement `backend/src/graphora/search/chunk.py`: a frozen dataclass `Piece` with `ord`, `path`,
