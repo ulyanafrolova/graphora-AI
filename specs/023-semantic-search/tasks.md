@@ -529,7 +529,7 @@ and a hand-made ranking gives the expected recall and MRR.
 
 ## Phase 8: Polish & Cross-Cutting Concerns
 
-- [ ] T045 [P] Write `backend/tests/integration/test_search_performance.py` (marked `slow`, `db`):
+- [X] T045 [P] Write `backend/tests/integration/test_search_performance.py` (marked `slow`, `db`):
   - **Corpus**: a synthetic stored snapshot of 5,000 Python files with 4 definitions each.
   - **Lexical indexing**: ≤ 30 s (SC-005).
   - **Search**: a search after loading answers in ≤ 2 s (SC-004).
