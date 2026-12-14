@@ -116,6 +116,20 @@ curl -N -X POST localhost:8000/api/v1/ask -H 'Content-Type: application/json' \
   -d '{"repository":"<name>","snapshot":"<id>","question":"What breaks if I change <path>?"}'
 ```
 
+Search (feature 023): a search index of a stored snapshot is built after `--store` and in HTTP jobs (lexical BM25
+always; embeddings when `GRAPHORA_EMBED_MODEL` is set, e.g. `ollama:embeddinggemma`; unset = lexical only, nothing is
+contacted). The index lives in the store next to the analysis, never in `graph.json`. The Explorer gets `search_code`;
+a hit says where to look, its citation (definition or word on a line) is verified, relevance is never a fact:
+
+```
+uv run graphora index --repository <name> --snapshot <id> [--embed-model ollama:embeddinggemma]
+uv run graphora search "where are passwords hashed" --repository <name> --snapshot <id> [--format json]
+uv run graphora analyze <source> --store --no-index                 # store without a search index
+uv run graphora eval-search --questions ../bench/search/questions.json --repository <name> --snapshot <id> [--agents]
+curl 'localhost:8000/api/v1/search?repository=<name>&snapshot=<id>&q=retry&limit=10'
+GRAPHORA_TEST_EMBED_MODEL=ollama:embeddinggemma uv run pytest -m llm -k search   # live embeddings
+```
+
 Web UI (feature 019): React + Vite in `frontend/`, served by `serve` from `frontend/dist` (or `--ui <dir>`). Components
 of a snapshot (Louvain, fixed seed) are a query like the others:
 

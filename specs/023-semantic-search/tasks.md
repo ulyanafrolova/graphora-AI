@@ -534,7 +534,7 @@ and a hand-made ranking gives the expected recall and MRR.
   - **Lexical indexing**: ≤ 30 s (SC-005).
   - **Search**: a search after loading answers in ≤ 2 s (SC-004).
   - **Matrix**: a `HashEmbedder` matrix of 20,000 × 768 searches in ≤ 2 s.
-- [ ] T046 [P] Update `CLAUDE.md`: commands `graphora index`, `graphora search`, `graphora eval-search`, `analyze
+- [X] T046 [P] Update `CLAUDE.md`: commands `graphora index`, `graphora search`, `graphora eval-search`, `analyze
   --store --no-index`, the `GRAPHORA_EMBED_MODEL` setting (unset = lexical only, recommended
   `ollama:embeddinggemma`) and `curl 'localhost:8000/api/v1/search?...'`. Update `README.md`:
   - a short "Search" section;

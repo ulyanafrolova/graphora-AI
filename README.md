@@ -87,22 +87,17 @@ flowchart LR
     queries --> cli["graphora query"]
     store --> api["api/<br/>read-only HTTP"]
 
-    subgraph next["Planned"]
-        mcp["mcp/ server"]
-        agents["agents/ Explorer, Analyst, Reviewer"]
-        verify["verify/ deterministic claim check"]
-        ui["frontend/ React + Cytoscape.js"]
-    end
-
-    queries -.-> mcp
-    queries -.-> agents
-    agents -.-> verify
-    api -.-> ui
+    queries --> mcp["mcp/ server<br/>read-only tools"]
+    queries --> agents["agents/ Explorer, Analyst,<br/>Reviewer (LangGraph)"]
+    agents --> verify["verify/ deterministic<br/>claim check"]
+    store --> search["search/ pieces, BM25,<br/>embeddings, graph expansion"]
+    search --> agents
+    search --> mcp
+    api --> ui["frontend/ React + Cytoscape.js"]
 ```
 
-All graph questions are answered by code in `backend/src/graphora/graph/`; the CLI, API and (later) MCP
-server and agents only call it. The LLM will only phrase claims that the verifier has checked against the
-graph.
+All graph questions are answered by code in `backend/src/graphora/graph/`; the CLI, API, MCP server and agents
+only call it. The LLM only phrases claims that the verifier has checked against the graph.
 
 ### Modules
 
@@ -114,6 +109,7 @@ graph.
 | `resolve/` | Import target resolution; never guesses — an unknown target becomes an `unresolved` node. Python imports are looked up per project: a folder with `pyproject.toml`, `setup.cfg` or `setup.py` has its own roots (`src/`, packaging settings) and local dependencies (`resolve/pyprojects.py`, 020); a module only another project defines is `other_project`, and a package found next to a file without a project is `heuristic` (`nearest_root`) |
 | `graph/` | Model, build, canonical serialization, loading and all queries |
 | `store/` | PostgreSQL store: analyses, deduplicated file blobs |
+| `search/` | Search over a stored snapshot (023): pieces, BM25, optional local embeddings, reciprocal rank fusion, graph neighbours of the first hits, evaluation runner |
 | `api/` | FastAPI router, read-only |
 | `cli/` | `analyze`, `query`, `serve` |
 
@@ -358,6 +354,29 @@ uv run graphora mcp --help   # MCP server for coding agents such as Claude Code
 make db                      # start PostgreSQL first if you need the HTTP API
 uv run graphora serve        # HTTP API on http://127.0.0.1:8000
 ```
+
+## Search (023)
+
+Questions that name no file or symbol ("where are passwords hashed?") start with a search of the stored snapshot:
+
+- **Pieces**: one per definition known to the graph, a header per file, Markdown sections, text windows.
+- **Ranking**: BM25 over identifiers split into words (`getUserById` → get user by id) and, when
+  `GRAPHORA_EMBED_MODEL` is set, local embeddings (Ollama), fused by reciprocal rank with a fixed tie-break.
+- **Graph expansion**: the first five file hits list the files that import them and that they import, with
+  `file:line` and confidence.
+- **Honesty**: every hit cites a definition or a word on a line, which the verifier checks; relevance is never
+  presented as a fact. Each answer states its mode (`hybrid` or `lexical`) and why.
+
+The Explorer agent has `search_code` as its first tool; MCP has `search_code`; HTTP has `GET /api/v1/search`.
+
+```
+cd backend
+uv run graphora analyze ../fixtures/repos/search-app/repo --store            # also builds the index
+uv run graphora search "how are failed payments retried" --repository repo --snapshot <id>
+uv run graphora eval-search --questions ../bench/search/questions.json --repository repo --snapshot <id>
+```
+
+Evaluation results: [docs/evaluation/search.md](docs/evaluation/search.md).
 
 ## Web UI
 
