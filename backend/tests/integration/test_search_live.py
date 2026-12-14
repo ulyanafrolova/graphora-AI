@@ -16,6 +16,7 @@ from graphora.verify import verify
 from search_helpers import served_fixture
 
 SETTING = os.environ.get("GRAPHORA_TEST_EMBED_MODEL")
+REAL_CONNECT = socket.socket.connect  # before the suite's network ban replaces it in each test
 pytestmark = [pytest.mark.llm, pytest.mark.skipif(not SETTING, reason="set GRAPHORA_TEST_EMBED_MODEL to run")]
 
 
@@ -25,12 +26,10 @@ def _only_the_model(monkeypatch):
     parts = urlsplit(ollama_address())
     port = parts.port or 11434
     allowed = {(parts.hostname, port), ("localhost", port), ("127.0.0.1", port), ("::1", port)}
-    real_connect = socket.socket.connect
-
     def connect(self, address):
         if self.family in (socket.AF_INET, socket.AF_INET6) and (address[0], address[1]) not in allowed:
             raise AssertionError(f"network access outside the model: {address}")
-        return real_connect(self, address)
+        return REAL_CONNECT(self, address)
 
     monkeypatch.setattr(socket.socket, "connect", connect)
 
