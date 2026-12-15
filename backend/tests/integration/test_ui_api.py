@@ -20,6 +20,7 @@ STORE_TOOLS = sorted(
     [
         "graph_overview",
         "find_definitions",
+        "search_code",  # 023
         "dependencies",
         "dependents",
         "impact",

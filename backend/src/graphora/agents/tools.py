@@ -21,7 +21,7 @@ if TYPE_CHECKING:
     from graphora.mcp.served import Served
 
 ROLE_TOOLS: dict[str, tuple[str, ...]] = {
-    "explorer": ("find_definitions", "read_lines", "dependents"),
+    "explorer": ("search_code", "find_definitions", "read_lines", "dependents"),
     "analyst": ("dependents", "impact", "neighbors", "cycles"),
 }
 BUDGET_SPENT = "tool budget spent, write your result now"

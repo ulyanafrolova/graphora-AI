@@ -243,6 +243,7 @@ def test_only_read_endpoints(client):
         "/api/v1/repositories": ["get"],
         "/api/v1/graph": ["get"],
         "/api/v1/hotspots": ["get"],  # 014
+        "/api/v1/search": ["get"],  # 023
         "/api/v1/file": ["get"],
     } | {p: ["get"] for p in QUESTION_PATHS}
     _error(client.get("/api/v1/import"), 404, "not_found")

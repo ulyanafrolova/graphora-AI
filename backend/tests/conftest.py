@@ -174,7 +174,7 @@ def store(database_url):
     from graphora.store import Store
 
     s = Store.open(database_url)
-    s._conn.execute("TRUNCATE files, analyses, blobs")
+    s._conn.execute("TRUNCATE search_pieces, search_indexes, files, analyses, blobs")
     yield s
     s.close()
 

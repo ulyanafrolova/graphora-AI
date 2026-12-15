@@ -10,7 +10,7 @@ from graphora.tools import MAX_CHARS, TOOLS, tools_for
 from graphora.verify import verify
 from synthetic import SNAP, edge, make_doc
 
-NAMES = ["find_definitions", "read_lines", "dependents", "impact", "neighbors", "cycles"]
+NAMES = ["search_code", "find_definitions", "read_lines", "dependents", "impact", "neighbors", "cycles"]  # 023: + search_code
 
 
 class Store:
@@ -46,7 +46,7 @@ def test_names_and_descriptions():
     assert [s.name for s in TOOLS] == NAMES
     assert all(s.description and "{" not in s.description for s in TOOLS)
     assert list(tools({})) == NAMES
-    assert "read_lines" not in tools()
+    assert "read_lines" not in tools() and "search_code" not in tools()
 
 
 @pytest.mark.parametrize(

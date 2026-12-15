@@ -1,0 +1,171 @@
+{
+  "snapshot_kind": "content",
+  "nodes": [
+    {"id": "ext:python:dataclasses", "kind": "external", "ecosystem": "python", "category": "stdlib"},
+    {"id": "ext:python:hashlib", "kind": "external", "ecosystem": "python", "category": "stdlib"},
+    {"id": "ext:python:hmac", "kind": "external", "ecosystem": "python", "category": "stdlib"},
+    {"id": "ext:python:os", "kind": "external", "ecosystem": "python", "category": "stdlib"},
+    {"id": "ext:python:re", "kind": "external", "ecosystem": "python", "category": "stdlib"},
+    {"id": "ext:python:smtplib", "kind": "external", "ecosystem": "python", "category": "stdlib"},
+    {"id": "ext:python:sqlite3", "kind": "external", "ecosystem": "python", "category": "stdlib"},
+    {"id": "ext:python:time", "kind": "external", "ecosystem": "python", "category": "stdlib"},
+    {"id": "file:app/__init__.py", "kind": "file", "language": "python", "definitions": []},
+    {"id": "file:app/auth/__init__.py", "kind": "file", "language": "python", "definitions": []},
+    {"id": "file:app/auth/passwords.py", "kind": "file", "language": "python", "definitions": [
+      {"kind": "function", "name": "hash_password", "line": 10},
+      {"kind": "function", "name": "verify_password", "line": 17}
+    ]},
+    {"id": "file:app/auth/routes.py", "kind": "file", "language": "python", "definitions": [
+      {"kind": "function", "name": "login", "line": 9},
+      {"kind": "function", "name": "logout", "line": 18}
+    ]},
+    {"id": "file:app/auth/tokens.py", "kind": "file", "language": "python", "definitions": [
+      {"kind": "function", "name": "issue_token", "line": 10},
+      {"kind": "class", "name": "TokenValidator", "line": 18},
+      {"kind": "method", "name": "TokenValidator.__init__", "line": 21},
+      {"kind": "method", "name": "TokenValidator.validate", "line": 24},
+      {"kind": "method", "name": "TokenValidator.is_expired", "line": 32}
+    ]},
+    {"id": "file:app/config.py", "kind": "file", "language": "python", "definitions": [
+      {"kind": "class", "name": "Settings", "line": 8},
+      {"kind": "function", "name": "load_settings", "line": 15}
+    ]},
+    {"id": "file:app/db.py", "kind": "file", "language": "python", "definitions": [
+      {"kind": "function", "name": "connect", "line": 6},
+      {"kind": "class", "name": "Session", "line": 12},
+      {"kind": "method", "name": "Session.__init__", "line": 15},
+      {"kind": "method", "name": "Session.execute", "line": 18},
+      {"kind": "method", "name": "Session.close", "line": 21}
+    ]},
+    {"id": "file:app/main.py", "kind": "file", "language": "python", "definitions": [
+      {"kind": "function", "name": "create_app", "line": 8}
+    ]},
+    {"id": "file:app/notifications/__init__.py", "kind": "file", "language": "python", "definitions": []},
+    {"id": "file:app/notifications/email.py", "kind": "file", "language": "python", "definitions": [
+      {"kind": "function", "name": "render_template", "line": 13},
+      {"kind": "function", "name": "send_email", "line": 18}
+    ]},
+    {"id": "file:app/payments/__init__.py", "kind": "file", "language": "python", "definitions": []},
+    {"id": "file:app/payments/gateway.py", "kind": "file", "language": "python", "definitions": [
+      {"kind": "class", "name": "PaymentError", "line": 4},
+      {"kind": "class", "name": "PaymentGateway", "line": 8},
+      {"kind": "method", "name": "PaymentGateway.__init__", "line": 11},
+      {"kind": "method", "name": "PaymentGateway.charge", "line": 14},
+      {"kind": "method", "name": "PaymentGateway.refund", "line": 21}
+    ]},
+    {"id": "file:app/payments/retry.py", "kind": "file", "language": "python", "definitions": [
+      {"kind": "function", "name": "backoff_delays", "line": 6},
+      {"kind": "function", "name": "with_retry", "line": 11}
+    ]},
+    {"id": "file:app/payments/routes.py", "kind": "file", "language": "python", "definitions": [
+      {"kind": "function", "name": "checkout", "line": 9},
+      {"kind": "function", "name": "refund_order", "line": 18}
+    ]},
+    {"id": "file:app/users/__init__.py", "kind": "file", "language": "python", "definitions": []},
+    {"id": "file:app/users/repository.py", "kind": "file", "language": "python", "definitions": [
+      {"kind": "class", "name": "UserRepository", "line": 7},
+      {"kind": "method", "name": "UserRepository.__init__", "line": 10},
+      {"kind": "method", "name": "UserRepository.find_by_email", "line": 13},
+      {"kind": "method", "name": "UserRepository.create", "line": 19}
+    ]},
+    {"id": "file:app/utils/__init__.py", "kind": "file", "language": "python", "definitions": []},
+    {"id": "file:app/utils/strings.py", "kind": "file", "language": "python", "definitions": [
+      {"kind": "function", "name": "hash_string", "line": 7},
+      {"kind": "function", "name": "slugify", "line": 12}
+    ]},
+    {"id": "file:web/src/api.ts", "kind": "file", "language": "typescript", "definitions": [
+      {"kind": "function", "name": "login", "line": 5, "exported_as": ["login"]},
+      {"kind": "function", "name": "charge", "line": 9, "exported_as": ["charge"]}
+    ], "exports": []},
+    {"id": "file:web/src/auth/session.ts", "kind": "file", "language": "typescript", "definitions": [
+      {"kind": "function", "name": "storeToken", "line": 5, "exported_as": ["storeToken"]},
+      {"kind": "function", "name": "clearToken", "line": 9, "exported_as": ["clearToken"]}
+    ], "exports": []},
+    {"id": "file:web/src/checkout.ts", "kind": "file", "language": "typescript", "definitions": [
+      {"kind": "function", "name": "startCheckout", "line": 6, "exported_as": ["startCheckout"]}
+    ], "exports": []},
+    {"id": "file:web/src/transport.ts", "kind": "file", "language": "typescript", "definitions": [
+      {"kind": "interface", "name": "Client", "line": 3, "exported_as": ["Client"]},
+      {"kind": "function", "name": "useClient", "line": 9, "exported_as": ["useClient"]},
+      {"kind": "function", "name": "post", "line": 13, "exported_as": ["post"]}
+    ], "exports": []}
+  ],
+  "edges": [
+    {"source": "file:app/auth/passwords.py", "line": 3, "type": "imports", "form": "static", "target": "ext:python:hashlib", "symbol": null, "confidence": "resolved", "reason": null},
+    {"source": "file:app/auth/passwords.py", "line": 4, "type": "imports", "form": "static", "target": "ext:python:hmac", "symbol": null, "confidence": "resolved", "reason": null},
+    {"source": "file:app/auth/passwords.py", "line": 5, "type": "imports", "form": "static", "target": "ext:python:os", "symbol": null, "confidence": "resolved", "reason": null},
+
+    {"source": "file:app/auth/routes.py", "line": 3, "type": "imports", "form": "static", "target": "file:app/auth/passwords.py", "symbol": "verify_password", "confidence": "resolved", "reason": null},
+    {"source": "file:app/auth/routes.py", "line": 4, "type": "imports", "form": "static", "target": "file:app/auth/tokens.py", "symbol": "TokenValidator", "confidence": "resolved", "reason": null},
+    {"source": "file:app/auth/routes.py", "line": 4, "type": "imports", "form": "static", "target": "file:app/auth/tokens.py", "symbol": "issue_token", "confidence": "resolved", "reason": null},
+    {"source": "file:app/auth/routes.py", "line": 5, "type": "imports", "form": "static", "target": "file:app/config.py", "symbol": "load_settings", "confidence": "resolved", "reason": null},
+    {"source": "file:app/auth/routes.py", "line": 6, "type": "imports", "form": "static", "target": "file:app/users/repository.py", "symbol": "UserRepository", "confidence": "resolved", "reason": null},
+
+    {"source": "file:app/auth/tokens.py", "line": 3, "type": "imports", "form": "static", "target": "ext:python:hashlib", "symbol": null, "confidence": "resolved", "reason": null},
+    {"source": "file:app/auth/tokens.py", "line": 4, "type": "imports", "form": "static", "target": "ext:python:hmac", "symbol": null, "confidence": "resolved", "reason": null},
+    {"source": "file:app/auth/tokens.py", "line": 5, "type": "imports", "form": "static", "target": "ext:python:time", "symbol": null, "confidence": "resolved", "reason": null},
+
+    {"source": "file:app/config.py", "line": 3, "type": "imports", "form": "static", "target": "ext:python:os", "symbol": null, "confidence": "resolved", "reason": null},
+    {"source": "file:app/config.py", "line": 4, "type": "imports", "form": "static", "target": "ext:python:dataclasses", "symbol": "dataclass", "confidence": "resolved", "reason": null},
+
+    {"source": "file:app/db.py", "line": 3, "type": "imports", "form": "static", "target": "ext:python:sqlite3", "symbol": null, "confidence": "resolved", "reason": null},
+
+    {"source": "file:app/main.py", "line": 3, "type": "imports", "form": "static", "target": "file:app/auth/routes.py", "symbol": "routes", "alias": "auth_routes", "confidence": "resolved", "reason": null},
+    {"source": "file:app/main.py", "line": 4, "type": "imports", "form": "static", "target": "file:app/config.py", "symbol": "load_settings", "confidence": "resolved", "reason": null},
+    {"source": "file:app/main.py", "line": 5, "type": "imports", "form": "static", "target": "file:app/payments/routes.py", "symbol": "routes", "alias": "payment_routes", "confidence": "resolved", "reason": null},
+
+    {"source": "file:app/notifications/email.py", "line": 3, "type": "imports", "form": "static", "target": "ext:python:smtplib", "symbol": null, "confidence": "resolved", "reason": null},
+    {"source": "file:app/notifications/email.py", "line": 5, "type": "imports", "form": "static", "target": "file:app/config.py", "symbol": "load_settings", "confidence": "resolved", "reason": null},
+
+    {"source": "file:app/payments/retry.py", "line": 3, "type": "imports", "form": "static", "target": "ext:python:time", "symbol": null, "confidence": "resolved", "reason": null},
+
+    {"source": "file:app/payments/routes.py", "line": 3, "type": "imports", "form": "static", "target": "file:app/config.py", "symbol": "load_settings", "confidence": "resolved", "reason": null},
+    {"source": "file:app/payments/routes.py", "line": 4, "type": "imports", "form": "static", "target": "file:app/notifications/email.py", "symbol": "send_email", "confidence": "resolved", "reason": null},
+    {"source": "file:app/payments/routes.py", "line": 5, "type": "imports", "form": "static", "target": "file:app/payments/gateway.py", "symbol": "PaymentGateway", "confidence": "resolved", "reason": null},
+    {"source": "file:app/payments/routes.py", "line": 6, "type": "imports", "form": "static", "target": "file:app/payments/retry.py", "symbol": "with_retry", "confidence": "resolved", "reason": null},
+
+    {"source": "file:app/users/repository.py", "line": 3, "type": "imports", "form": "static", "target": "file:app/auth/passwords.py", "symbol": "hash_password", "confidence": "resolved", "reason": null},
+    {"source": "file:app/users/repository.py", "line": 4, "type": "imports", "form": "static", "target": "file:app/db.py", "symbol": "Session", "confidence": "resolved", "reason": null},
+
+    {"source": "file:app/utils/strings.py", "line": 3, "type": "imports", "form": "static", "target": "ext:python:hashlib", "symbol": null, "confidence": "resolved", "reason": null},
+    {"source": "file:app/utils/strings.py", "line": 4, "type": "imports", "form": "static", "target": "ext:python:re", "symbol": null, "confidence": "resolved", "reason": null},
+
+    {"source": "file:web/src/api.ts", "line": 3, "type": "imports", "form": "static", "target": "file:web/src/transport.ts", "symbol": "post", "confidence": "resolved", "reason": null},
+
+    {"source": "file:web/src/checkout.ts", "line": 3, "type": "imports", "form": "static", "target": "file:web/src/api.ts", "symbol": "charge", "confidence": "resolved", "reason": null},
+    {"source": "file:web/src/checkout.ts", "line": 4, "type": "imports", "form": "static", "target": "file:web/src/auth/session.ts", "symbol": "clearToken", "confidence": "resolved", "reason": null}
+  ],
+  "coverage": [
+    {"path": "README.md", "language": null, "status": "not_code", "flags": []},
+    {"path": "app/__init__.py", "language": "python", "status": "analyzed", "flags": []},
+    {"path": "app/auth/__init__.py", "language": "python", "status": "analyzed", "flags": []},
+    {"path": "app/auth/passwords.py", "language": "python", "status": "analyzed", "flags": []},
+    {"path": "app/auth/routes.py", "language": "python", "status": "analyzed", "flags": []},
+    {"path": "app/auth/tokens.py", "language": "python", "status": "analyzed", "flags": []},
+    {"path": "app/config.py", "language": "python", "status": "analyzed", "flags": []},
+    {"path": "app/db.py", "language": "python", "status": "analyzed", "flags": []},
+    {"path": "app/main.py", "language": "python", "status": "analyzed", "flags": []},
+    {"path": "app/notifications/__init__.py", "language": "python", "status": "analyzed", "flags": []},
+    {"path": "app/notifications/email.py", "language": "python", "status": "analyzed", "flags": []},
+    {"path": "app/payments/__init__.py", "language": "python", "status": "analyzed", "flags": []},
+    {"path": "app/payments/gateway.py", "language": "python", "status": "analyzed", "flags": []},
+    {"path": "app/payments/retry.py", "language": "python", "status": "analyzed", "flags": []},
+    {"path": "app/payments/routes.py", "language": "python", "status": "analyzed", "flags": []},
+    {"path": "app/users/__init__.py", "language": "python", "status": "analyzed", "flags": []},
+    {"path": "app/users/repository.py", "language": "python", "status": "analyzed", "flags": []},
+    {"path": "app/utils/__init__.py", "language": "python", "status": "analyzed", "flags": []},
+    {"path": "app/utils/strings.py", "language": "python", "status": "analyzed", "flags": []},
+    {"path": "docs/architecture.md", "language": null, "status": "not_code", "flags": []},
+    {"path": "docs/setup.md", "language": null, "status": "not_code", "flags": []},
+    {"path": "web/src/api.ts", "language": "typescript", "status": "analyzed", "flags": []},
+    {"path": "web/src/auth/session.ts", "language": "typescript", "status": "analyzed", "flags": []},
+    {"path": "web/src/checkout.ts", "language": "typescript", "status": "analyzed", "flags": []},
+    {"path": "web/src/transport.ts", "language": "typescript", "status": "analyzed", "flags": []}
+  ],
+  "skipped": [],
+  "history": {
+    "status": "not_available", "reason": "no_git", "commit": null, "window_start": null, "newest": null,
+    "oldest": null, "commits_read": 0, "merges_skipped": 0, "shallow_skipped": 0, "local_changes": false,
+    "files": []
+  }
+}

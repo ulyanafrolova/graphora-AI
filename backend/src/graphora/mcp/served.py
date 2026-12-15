@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from pathlib import Path
 from typing import TYPE_CHECKING
 
@@ -18,6 +18,7 @@ class Served:
     index: queries.GraphIndex
     repository: str | None = None
     store: Store | None = None
+    cache: dict = field(default_factory=dict, compare=False, repr=False)  # 023: the loaded search index
 
     @property
     def snapshot(self) -> str:

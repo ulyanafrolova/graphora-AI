@@ -23,10 +23,12 @@ from graphora.ingest.fetch import IngestLimits, fetch_snapshot, with_skipped
 from graphora.ingest.source import GitHubSource, LocalSource, Source, ZipSource, parse_source
 from graphora.ingest.walk import Deadline, LimitExceeded
 from graphora.pipeline.messages import limit_message
+from graphora.search.limits import EMBED_SECONDS
 
 EXIT_OK, EXIT_USAGE, EXIT_LIMIT = 0, 2, 3
 EXIT_ARCHIVE, EXIT_REMOTE, EXIT_STORE, EXIT_INTERRUPTED = 4, 5, 6, 130
 EXIT_GRAPH, EXIT_NOT_FOUND, EXIT_MODEL = 7, 8, 9
+EXIT_INDEX = 10  # 023: the lexical search index could not be built
 
 
 
@@ -54,6 +56,7 @@ class _Report:
     unresolved: int
     snapshot: str
     history: str
+    index: str | None = None  # 023: the search index line of a stored analysis
 
 
 def _report_from_bytes(info: tuple[str, ...], warnings: tuple[str, ...], data: bytes) -> _Report:
@@ -82,6 +85,9 @@ def _parser() -> argparse.ArgumentParser:
     analyze.add_argument("--store", action="store_true", help="save the analysis in the store, or reuse a stored one")
     analyze.add_argument("--database", help="PostgreSQL URL (default: $GRAPHORA_DATABASE_URL); only with --store")
     analyze.add_argument("--no-history", action="store_true", help="do not read the git history (no hotspots)")
+    analyze.add_argument("--no-index", action="store_true", help="with --store: do not build the search index")
+    analyze.add_argument("--embed-model", help="with --store: embedding model, provider:model (default: $GRAPHORA_EMBED_MODEL; unset: lexical search only)")
+    analyze.add_argument("--index-seconds", type=float, default=EMBED_SECONDS, help="with --store: time limit of the embeddings")
     serve = commands.add_parser("serve", help="serve stored analyses over a read-only HTTP API")
     serve.add_argument("--database", help="PostgreSQL URL (default: $GRAPHORA_DATABASE_URL)")
     serve.add_argument("--host", default="127.0.0.1")
@@ -90,6 +96,7 @@ def _parser() -> argparse.ArgumentParser:
     serve.add_argument("--queue", type=int, default=20, help="jobs that may wait")
     serve.add_argument("--asks", type=int, default=1, help="questions answered at the same time (POST /api/v1/ask)")
     serve.add_argument("--model", help="the agents' model, provider:model (default: $GRAPHORA_MODEL or ollama:qwen3:8b)")
+    serve.add_argument("--embed-model", help="embedding model of the search index, provider:model (default: $GRAPHORA_EMBED_MODEL; unset: lexical only)")
     serve.add_argument("--ui", help="a built UI folder to serve (default: $GRAPHORA_UI_DIR, else frontend/dist if built)")
     serve.add_argument("--work-dir", help="folder for uploads and extracted snapshots (default: <temp>/graphora-jobs)")
     serve.add_argument("--max-files", type=int, default=5000)
@@ -129,6 +136,28 @@ def _parser() -> argparse.ArgumentParser:
     ask.add_argument("--no-summary", action="store_true", help="no model summary; the summary is built by code")
     ask.add_argument("--json", action="store_true", help="print the answer and trace as JSON")
     ask.add_argument("--trace", metavar="FILE", help="also write the trace as JSON lines to FILE (- for stderr)")
+    index = commands.add_parser("index", help="build the search index of a stored snapshot")
+    index.add_argument("--repository", required=True, help="a stored repository name")
+    index.add_argument("--snapshot", required=True, help="a stored snapshot id")
+    index.add_argument("--database", help="PostgreSQL URL (default: $GRAPHORA_DATABASE_URL)")
+    index.add_argument("--embed-model", help="provider:model (default: $GRAPHORA_EMBED_MODEL; unset: lexical only)")
+    index.add_argument("--index-seconds", type=float, default=EMBED_SECONDS, help="time limit of the embeddings")
+    search = commands.add_parser("search", help="find places in a stored snapshot by meaning or by words")
+    search.add_argument("query", help="what to look for, in quotes")
+    search.add_argument("--repository", required=True, help="a stored repository name")
+    search.add_argument("--snapshot", required=True, help="a stored snapshot id")
+    search.add_argument("--database", help="PostgreSQL URL (default: $GRAPHORA_DATABASE_URL)")
+    search.add_argument("--limit", type=int, default=10, help="hits to return, 1 to 50")
+    search.add_argument("--no-expand", action="store_true", help="leave out the graph neighbours of the first hits")
+    search.add_argument("--format", choices=("text", "json"), default="text")
+    evaluate = commands.add_parser("eval-search", help="measure search on hand-written questions (bench/search)")
+    evaluate.add_argument("--questions", required=True, help="a questions JSON, e.g. bench/search/questions.json")
+    evaluate.add_argument("--repository", required=True, help="the stored repository of the question corpus")
+    evaluate.add_argument("--snapshot", required=True, help="its stored snapshot id")
+    evaluate.add_argument("--database", help="PostgreSQL URL (default: $GRAPHORA_DATABASE_URL)")
+    evaluate.add_argument("--agents", action="store_true", help="also ask the agents, with and without search_code")
+    evaluate.add_argument("--model", help="the agents' model, provider:model (default: $GRAPHORA_MODEL or ollama:qwen3:8b)")
+    evaluate.add_argument("--format", choices=("text", "json"), default="text")
     return parser
 
 
@@ -183,6 +212,12 @@ def main(argv: list[str] | None = None) -> int:
         return _mcp(args)
     if args.command == "ask":
         return _ask(args)
+    if args.command == "index":
+        return _index(args)
+    if args.command == "search":
+        return _search(args)
+    if args.command == "eval-search":
+        return _eval_search(args)
 
     # SIGTERM must also unwind through fetch_snapshot so the temp folder is removed (research § R11).
     in_main_thread = threading.current_thread() is threading.main_thread()
@@ -333,6 +368,95 @@ def _served(args: argparse.Namespace, command: str) -> object:
         return EXIT_NOT_FOUND
 
 
+def _stored_served(args: argparse.Namespace, command: str):  # noqa: ANN202 — Served or an exit code
+    args.graph = None
+    return _served(args, command)
+
+
+def _index(args: argparse.Namespace) -> int:
+    """`graphora index` (specs/023-semantic-search contracts/interfaces.md § CLI)."""
+    from graphora.pipeline.run import index_snapshot
+
+    served = _stored_served(args, "index")
+    if isinstance(served, int):
+        return served
+    try:
+        report = index_snapshot(
+            served.store, served.repository, served.snapshot, served.index.doc, args.index_seconds, lambda: False,
+            _embed_model(args),
+        )
+    finally:
+        served.store.close()
+    if report.pieces == 0 and (report.reason or "").startswith("error:"):
+        _log("error", f"cannot build the search index: {report.reason}")
+        return EXIT_INDEX
+    _log("warning" if (report.reason or "").startswith("error:") else "info", report.line())
+    return EXIT_OK
+
+
+def _search(args: argparse.Namespace) -> int:
+    """`graphora search` (specs/023-semantic-search contracts/interfaces.md § CLI)."""
+    from graphora.search.embed import setting_from_env
+    from graphora.search.results import dumps as search_dumps
+    from graphora.search.results import render_text as render_search
+    from graphora.search.retrieve import retrieve
+
+    served = _stored_served(args, "search")
+    if isinstance(served, int):
+        return served
+    try:
+        answer = retrieve(served, args.query, args.limit, not args.no_expand, configured_model=setting_from_env())
+    except ValueError as exc:
+        _log("error", str(exc))
+        return EXIT_USAGE
+    finally:
+        served.store.close()
+    if args.format == "json":
+        sys.stdout.buffer.write(search_dumps(answer))
+    else:
+        sys.stdout.write(render_search(answer))
+    sys.stdout.flush()
+    return EXIT_OK
+
+
+def _eval_search(args: argparse.Namespace) -> int:
+    """`graphora eval-search` (specs/023-semantic-search research R11)."""
+    from graphora.search import evaluate
+
+    try:
+        corpus, questions = evaluate.load_questions(args.questions)
+    except (OSError, ValueError, KeyError) as exc:
+        _log("error", f"cannot read {args.questions}: {exc}")
+        return EXIT_USAGE
+    served = _stored_served(args, "eval-search")
+    if isinstance(served, int):
+        return served
+    try:
+        retrieval = evaluate.evaluate_retrieval(served, questions)
+        agents = None
+        if args.agents:
+            from graphora.agents import ModelUnavailable, model_from_setting, setting_from_env
+
+            setting = args.model or setting_from_env()
+            try:
+                model_from_setting(setting)
+            except ModelUnavailable as exc:
+                _log("error", exc.message)
+                return EXIT_MODEL
+            agents = {
+                label: evaluate.evaluate_agents(served, questions, lambda: model_from_setting(setting), flag)
+                for label, flag in (("with search_code", True), ("without search_code", False))
+            }
+    finally:
+        served.store.close()
+    if args.format == "json":
+        sys.stdout.buffer.write(evaluate.to_json(corpus, retrieval, agents))
+    else:
+        sys.stdout.write(evaluate.render(corpus, retrieval, agents))
+    sys.stdout.flush()
+    return EXIT_OK
+
+
 def _mcp(args: argparse.Namespace) -> int:
     """`graphora mcp` (specs/006-mcp-server contracts/cli.md). Only the protocol may write to stdout."""
     from graphora.mcp import create_server
@@ -421,7 +545,9 @@ def _serve(args: argparse.Namespace) -> int:
 
         limits = PipelineLimits(**{key: getattr(args, key) for key in LIMIT_KEYS})
         work_dir = Path(args.work_dir) if args.work_dir else None
-        runner = JobRunner(url, limits, workers=args.workers, queue_size=args.queue, work_dir=work_dir)
+        runner = JobRunner(
+            url, limits, workers=args.workers, queue_size=args.queue, work_dir=work_dir, embed_model=_embed_model(args)
+        )
         try:
             runner.start()
         except WorkDirInUse:
@@ -466,11 +592,15 @@ def _analyze_and_store(
             args.max_files, args.max_bytes, args.max_seconds, limits.max_archive_bytes, limits.max_extract_bytes,
             limits.max_entries,
         )
-        result = run_pipeline(source, pipeline_limits, store, deadline, history=not args.no_history)
+        result = run_pipeline(
+            source, pipeline_limits, store, deadline, history=not args.no_history, index=not args.no_index,
+            index_seconds=args.index_seconds, embed_model=_embed_model(args),
+        )
         saved = result.analysis
         info = () if result.fetched is None else (result.fetched,)
         info += (f"{result.action} {saved.repository} {saved.snapshot}",)
-        return saved.graph, _report_from_bytes(info, saved.warnings, saved.graph)
+        report = _report_from_bytes(info, saved.warnings, saved.graph)
+        return saved.graph, dataclasses.replace(report, index=None if result.index is None else result.index.line())
     except StoreUnavailable as exc:
         raise _StoreFailed(EXIT_STORE, f"store unavailable: {exc.reason}") from None
     except InvalidAnalysis as exc:
@@ -556,4 +686,12 @@ def _analyze(args: argparse.Namespace) -> int:
         f"analyzed {report.files} files, {report.edges} edges ({report.unresolved} unresolved), snapshot {report.snapshot}",
     )
     _log("info", report.history)
+    if report.index is not None:
+        _log("warning" if "error:" in report.index else "info", report.index)
     return EXIT_OK
+
+
+def _embed_model(args: argparse.Namespace) -> str | None:
+    from graphora.search.embed import setting_from_env
+
+    return getattr(args, "embed_model", None) or setting_from_env()

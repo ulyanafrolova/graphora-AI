@@ -69,6 +69,40 @@ class StoreResult:
 
 
 @dataclass(frozen=True)
+class SearchHeader:
+    """One row of `search_indexes` (specs/023-semantic-search/data-model.md § SearchIndex)."""
+
+    generation: str
+    chunker: str
+    embed_model: str
+    dimensions: int | None
+    pieces: int
+    embedded: int
+    lexical: str
+    semantic: str
+    reason: str | None
+    files_indexed: int
+    files_skipped: int
+
+
+@dataclass(frozen=True)
+class StoredPiece:
+    """One row of `search_pieces`; `vector` is float32 bytes or None."""
+
+    ord: int
+    path: str
+    start_line: int
+    end_line: int
+    kind: str
+    name: str | None
+    definition_line: int | None
+    empty: bool
+    terms: str
+    text_sha256: str
+    vector: bytes | None
+
+
+@dataclass(frozen=True)
 class FileText:
     path: str
     has_text: bool
@@ -320,3 +354,97 @@ class Store:
             raise ValueError(f"line range outside the file: {path} has {count} lines")
         last = min(last, count)
         return FileText(path, True, count, first, last, lines[first - 1 : last])
+
+    # -- 023 search index ------------------------------------------------------------------------------------
+
+    def analysis_sha256(self, repository: str, snapshot: str) -> str | None:
+        with self._lock, self._guard():
+            row = self._conn.execute(
+                "SELECT graph_sha256 FROM analyses WHERE repository = %s AND snapshot = %s", (repository, snapshot)
+            ).fetchone()
+        return None if row is None else row[0]
+
+    def file_texts(self, repository: str, snapshot: str) -> dict[str, tuple[str, ...]]:
+        """Lines of every stored text file of a snapshot, in one query."""
+        with self._lock, self._guard():
+            rows = self._conn.execute(
+                "SELECT f.path, b.content FROM files f JOIN blobs b ON b.sha256 = f.sha256"
+                " WHERE f.repository = %s AND f.snapshot = %s AND f.has_text",
+                (repository, snapshot),
+            ).fetchall()
+        out: dict[str, tuple[str, ...]] = {}
+        for path, content in rows:
+            lines = text_lines(path, bytes(content))
+            if lines is not None:
+                out[path] = lines
+        return out
+
+    def put_search_index(self, repository: str, snapshot: str, header: SearchHeader, pieces: Any) -> None:
+        """Replace the index of (repository, snapshot) with `header` and `pieces` (no vectors), in one transaction."""
+        key = (repository, snapshot)
+        with self._lock, self._guard():
+            conn = self._conn
+            with conn.transaction():
+                conn.execute("SELECT pg_advisory_xact_lock(%s)", (_lock_key(*key),))
+                conn.execute("DELETE FROM search_indexes WHERE repository = %s AND snapshot = %s", key)
+                conn.execute(
+                    "INSERT INTO search_indexes (repository, snapshot, generation, chunker, embed_model, dimensions,"
+                    " pieces, embedded, lexical, semantic, reason, files_indexed, files_skipped)"
+                    " VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s)",
+                    (
+                        *key, header.generation, header.chunker, header.embed_model, header.dimensions, header.pieces,
+                        header.embedded, header.lexical, header.semantic, header.reason, header.files_indexed,
+                        header.files_skipped,
+                    ),
+                )
+                with conn.cursor() as cur:
+                    cur.executemany(
+                        "INSERT INTO search_pieces (repository, snapshot, ord, path, start_line, end_line, kind, name,"
+                        " definition_line, empty, terms, text_sha256) VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s)",
+                        [
+                            (*key, p.ord, p.path, p.start_line, p.end_line, p.kind, p.name, p.definition_line, p.empty,
+                             p.terms, p.text_sha256)
+                            for p in pieces
+                        ],
+                    )
+
+    def put_search_vectors(self, repository: str, snapshot: str, rows: list[tuple[int, bytes]]) -> None:
+        with self._lock, self._guard():
+            with self._conn.transaction(), self._conn.cursor() as cur:
+                cur.executemany(
+                    "UPDATE search_pieces SET vector = %s WHERE repository = %s AND snapshot = %s AND ord = %s",
+                    [(vector, repository, snapshot, ord_) for ord_, vector in rows],
+                )
+
+    def update_search_status(
+        self, repository: str, snapshot: str, *, semantic: str, reason: str | None, embedded: int,
+        dimensions: int | None, embed_model: str,
+    ) -> None:
+        with self._lock, self._guard():
+            self._conn.execute(
+                "UPDATE search_indexes SET semantic = %s, reason = %s, embedded = %s, dimensions = %s, embed_model = %s"
+                " WHERE repository = %s AND snapshot = %s",
+                (semantic, reason, embedded, dimensions, embed_model, repository, snapshot),
+            )
+
+    def get_search_index(self, repository: str, snapshot: str) -> SearchHeader | None:
+        with self._lock, self._guard():
+            row = self._conn.execute(
+                "SELECT generation, chunker, embed_model, dimensions, pieces, embedded, lexical, semantic, reason,"
+                " files_indexed, files_skipped FROM search_indexes WHERE repository = %s AND snapshot = %s",
+                (repository, snapshot),
+            ).fetchone()
+        return None if row is None else SearchHeader(*row)
+
+    def get_search_pieces(self, repository: str, snapshot: str) -> list[StoredPiece]:
+        with self._lock, self._guard():
+            rows = self._conn.execute(
+                "SELECT ord, path, start_line, end_line, kind, name, definition_line, empty, terms, text_sha256, vector"
+                " FROM search_pieces WHERE repository = %s AND snapshot = %s ORDER BY ord",
+                (repository, snapshot),
+            ).fetchall()
+        return [StoredPiece(*row[:10], None if row[10] is None else bytes(row[10])) for row in rows]
+
+    def delete_search_index(self, repository: str, snapshot: str) -> None:
+        with self._lock, self._guard():
+            self._conn.execute("DELETE FROM search_indexes WHERE repository = %s AND snapshot = %s", (repository, snapshot))

@@ -79,7 +79,7 @@ def main() -> None:
         sys.exit("GRAPHORA_TEST_DATABASE_URL is not set")
 
     store = Store.open(url)
-    store._conn.execute("TRUNCATE files, analyses, blobs")
+    store._conn.execute("TRUNCATE search_pieces, search_indexes, files, analyses, blobs")
     for name in FIXTURES:
         store.put(name, analyze_fixture(name))
     work = Path(tempfile.mkdtemp(prefix="graphora-e2e-"))
