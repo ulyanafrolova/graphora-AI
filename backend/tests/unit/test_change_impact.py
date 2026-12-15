@@ -91,3 +91,21 @@ def test_text_and_json():
     assert body["changed"] == ["file:a.py"] and body["tests"] == ["file:tests/test_c.py"]
     assert body["not_in_graph"] == [{"path": "gone.py", "status": "not_in_snapshot"}]
     assert body["options"]["targets"] == ["a.py", "gone.py"]
+
+
+def test_exactly_the_maximum_number_of_paths_is_accepted():
+    answer = change_impact(index(make_doc(EDGES)), ["a.py", *[f"f{n}.py" for n in range(MAX_CHANGED - 1)]])
+    assert answer.changed == ("file:a.py",) and len(answer.not_in_graph) == MAX_CHANGED - 1
+
+
+def test_files_in_a_cycle_are_each_reported_once():
+    # p ⇄ q, r → p: changing p affects q and r; p itself is never listed although q leads back to it
+    ix = index(make_doc([edge("p.py", "q.py"), edge("q.py", "p.py"), edge("r.py", "p.py")]))
+    assert rows(change_impact(ix, ["p.py"])) == [("q.py", 1, "p.py"), ("r.py", 1, "p.py")]
+    assert rows(change_impact(ix, ["p.py", "q.py"])) == [("r.py", 1, "p.py")]
+
+
+def test_the_same_answer_twice():
+    ix = index(make_doc(EDGES))
+    assert dumps(change_impact(ix, ["x.py", "a.py"])) == dumps(change_impact(ix, ["x.py", "a.py"]))
+    assert "tests/test_c.py" in render_text(change_impact(ix, ["a.py"]))

@@ -298,3 +298,16 @@ def test_change_impact_errors(client, put):
     assert "unknown field: extra" in error(post(client, **ok | {"extra": 1}), 400, "bad_request")
     error(post(client, **ok | {"snapshot": "nope"}), 404, "not_found")
     error(client.post("/api/v1/change_impact", content=b"[1]"), 400, "bad_request")
+    error(client.post("/api/v1/change_impact", content=b"{not json"), 400, "bad_request")
+    error(client.post("/api/v1/change_impact", content=b"[" * 200_000), 400, "bad_request")  # too deep to parse
+    error(post(client, **ok | {"limit": True}), 400, "bad_request")
+    error(post(client, **ok | {"max_depth": True}), 400, "bad_request")
+    error(post(client, **ok | {"include_type_only": "yes"}), 400, "bad_request")
+    error(post(client, **ok | {"targets": ["src/util.ts", 7]}), 400, "bad_request")
+    error(client.post("/api/v1/change_impact?limit=5", json=ok), 400, "bad_request")
+
+
+def test_change_impact_refuses_an_oversized_body(client, put):
+    snapshot, _ = put("ts-app")
+    body = {"repository": "ts-app", "snapshot": snapshot, "targets": ["x" * 300_000]}
+    assert post(client, **body).status_code in (400, 413)
