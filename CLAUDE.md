@@ -30,7 +30,7 @@ schema/graph.schema.json   graph contract between backend and frontend
 fixtures/repos/            small test repos + expected.json (ground truth)
 backend/src/graphora/      ingest, detect, adapters, resolve, graph, store, verify, agents, mcp, api, cli
 frontend/                  React + Vite + TS + Cytoscape.js
-bench/                     benchmark questions and runner
+bench/mcp-vs-grep/         benchmark: the same model with grep tools and with Graphora MCP
 specs/NNN-feature/         Spec Kit artifacts per feature
 docs/product/, docs/adr/   product context and architecture decisions
 ```
@@ -94,6 +94,14 @@ with the same options (default `limit` 50, at most 500; `key_files` 10). Paramet
 ```
 curl 'localhost:8000/api/v1/impact?repository=<name>&snapshot=<id>&target=<path>&limit=20'
 curl 'localhost:8000/api/v1/cycles?repository=<name>&snapshot=<id>'
+```
+
+Change impact (feature 024): one question for a set of changed files, with the tests to run; a path without a node
+is listed, not an error. HTTP is `POST /api/v1/change_impact` with `{repository, snapshot, targets}`; MCP tool
+`change_impact(targets)`:
+
+```
+uv run graphora query graph.json change-impact <path> [<path> …] [--max-depth N]
 ```
 
 Agents (feature 012): ask one snapshot a question; facts are verified by code, the rest is likely or a hypothesis.

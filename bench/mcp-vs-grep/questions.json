@@ -1,0 +1,232 @@
+{
+  "repository": "https://github.com/ulyanafrolova/graphora-AI",
+  "commit": "9086cfd4742e2d41fd8a9e44cdbcd7334c5d21b8",
+  "root": "backend/src",
+  "questions": [
+    {
+      "id": "q01",
+      "kind": "dependents",
+      "target": "graphora/graph/model.py",
+      "answer": "files",
+      "text": "Which files directly import graphora/graph/model.py?",
+      "expected": [
+        "graphora/adapters/csharp/extract.py",
+        "graphora/adapters/js/extract.py",
+        "graphora/adapters/python/extract.py",
+        "graphora/detect/languages.py",
+        "graphora/graph/build.py",
+        "graphora/graph/load.py",
+        "graphora/graph/project_view.py",
+        "graphora/graph/queries.py",
+        "graphora/graph/results.py",
+        "graphora/graph/serialize.py",
+        "graphora/history/__init__.py",
+        "graphora/history/github.py",
+        "graphora/history/local.py",
+        "graphora/history/reader.py",
+        "graphora/ingest/archive.py",
+        "graphora/ingest/fetch.py",
+        "graphora/ingest/walk.py",
+        "graphora/resolve/http.py",
+        "graphora/tools/agent.py",
+        "graphora/verify/claims.py",
+        "graphora/verify/graph_checks.py",
+        "graphora/verify/text_checks.py"
+      ]
+    },
+    {
+      "id": "q02",
+      "kind": "dependents",
+      "target": "graphora/verify/claims.py",
+      "answer": "files",
+      "text": "Which files directly import graphora/verify/claims.py?",
+      "expected": [
+        "graphora/verify/__init__.py",
+        "graphora/verify/graph_checks.py",
+        "graphora/verify/text_checks.py"
+      ]
+    },
+    {
+      "id": "q03",
+      "kind": "dependencies",
+      "target": "graphora/api/ask.py",
+      "answer": "files",
+      "text": "Which files of this repository does graphora/api/ask.py import directly? Leave out the standard library and third-party packages.",
+      "expected": [
+        "graphora/agents/__init__.py",
+        "graphora/agents/model.py",
+        "graphora/api/errors.py",
+        "graphora/api/routes.py",
+        "graphora/mcp/__init__.py",
+        "graphora/pipeline/jobs.py",
+        "graphora/store/__init__.py"
+      ]
+    },
+    {
+      "id": "q04",
+      "kind": "dependencies",
+      "target": "graphora/mcp/server.py",
+      "answer": "files",
+      "text": "Which files of this repository does graphora/mcp/server.py import directly? Leave out the standard library and third-party packages.",
+      "expected": [
+        "graphora/graph/queries.py",
+        "graphora/graph/results.py",
+        "graphora/mcp/served.py"
+      ]
+    },
+    {
+      "id": "q05",
+      "kind": "impact",
+      "target": "graphora/ingest/archive.py",
+      "answer": "files",
+      "text": "If graphora/ingest/archive.py changes, which files can be affected? List every file that depends on it directly or through other files.",
+      "expected": [
+        "graphora/agents/__init__.py",
+        "graphora/agents/answer.py",
+        "graphora/agents/claims.py",
+        "graphora/agents/graph.py",
+        "graphora/agents/prompts.py",
+        "graphora/agents/review.py",
+        "graphora/agents/state.py",
+        "graphora/agents/tools.py",
+        "graphora/api/__init__.py",
+        "graphora/api/ask.py",
+        "graphora/api/errors.py",
+        "graphora/api/jobs.py",
+        "graphora/api/questions.py",
+        "graphora/api/routes.py",
+        "graphora/cli/__init__.py",
+        "graphora/graph/build.py",
+        "graphora/history/__init__.py",
+        "graphora/history/github.py",
+        "graphora/ingest/fetch.py",
+        "graphora/ingest/github.py",
+        "graphora/mcp/__init__.py",
+        "graphora/mcp/served.py",
+        "graphora/mcp/server.py",
+        "graphora/pipeline/__init__.py",
+        "graphora/pipeline/jobs.py",
+        "graphora/pipeline/run.py",
+        "graphora/store/__init__.py",
+        "graphora/store/store.py",
+        "graphora/tools/__init__.py",
+        "graphora/tools/agent.py",
+        "graphora/tools/result.py",
+        "graphora/verify/__init__.py",
+        "graphora/verify/text_checks.py"
+      ]
+    },
+    {
+      "id": "q06",
+      "kind": "impact",
+      "target": "graphora/agents/state.py",
+      "answer": "files",
+      "text": "If graphora/agents/state.py changes, which files can be affected? List every file that depends on it directly or through other files.",
+      "expected": [
+        "graphora/agents/__init__.py",
+        "graphora/agents/answer.py",
+        "graphora/agents/claims.py",
+        "graphora/agents/graph.py",
+        "graphora/agents/prompts.py",
+        "graphora/agents/review.py",
+        "graphora/agents/tools.py",
+        "graphora/api/__init__.py",
+        "graphora/api/ask.py",
+        "graphora/api/jobs.py",
+        "graphora/api/questions.py",
+        "graphora/api/routes.py",
+        "graphora/cli/__init__.py"
+      ]
+    },
+    {
+      "id": "q07",
+      "kind": "impact",
+      "target": "graphora/resolve/tsconfig.py",
+      "answer": "files",
+      "text": "If graphora/resolve/tsconfig.py changes, which files can be affected? List every file that depends on it directly or through other files.",
+      "expected": [
+        "graphora/agents/__init__.py",
+        "graphora/agents/answer.py",
+        "graphora/agents/claims.py",
+        "graphora/agents/graph.py",
+        "graphora/agents/prompts.py",
+        "graphora/agents/review.py",
+        "graphora/agents/state.py",
+        "graphora/agents/tools.py",
+        "graphora/api/__init__.py",
+        "graphora/api/ask.py",
+        "graphora/api/errors.py",
+        "graphora/api/jobs.py",
+        "graphora/api/questions.py",
+        "graphora/api/routes.py",
+        "graphora/cli/__init__.py",
+        "graphora/graph/build.py",
+        "graphora/mcp/__init__.py",
+        "graphora/mcp/served.py",
+        "graphora/mcp/server.py",
+        "graphora/pipeline/__init__.py",
+        "graphora/pipeline/jobs.py",
+        "graphora/pipeline/run.py",
+        "graphora/resolve/js.py",
+        "graphora/store/__init__.py",
+        "graphora/store/store.py",
+        "graphora/tools/__init__.py",
+        "graphora/tools/agent.py",
+        "graphora/tools/result.py",
+        "graphora/verify/__init__.py",
+        "graphora/verify/text_checks.py"
+      ]
+    },
+    {
+      "id": "q08",
+      "kind": "cycles",
+      "answer": "files",
+      "text": "Are there circular imports between files of this repository? List every file that takes part in an import cycle (an empty list if there is none).",
+      "expected": [
+        "graphora/api/ask.py",
+        "graphora/api/routes.py",
+        "graphora/ingest/archive.py",
+        "graphora/ingest/fetch.py",
+        "graphora/ingest/github.py"
+      ]
+    },
+    {
+      "id": "q09",
+      "kind": "definition",
+      "name": "GraphIndex",
+      "answer": "files",
+      "text": "In which file is the class GraphIndex defined?",
+      "expected": [
+        "graphora/graph/queries.py"
+      ]
+    },
+    {
+      "id": "q10",
+      "kind": "definition",
+      "name": "end_reason",
+      "answer": "files",
+      "text": "In which file is the function end_reason defined?",
+      "expected": [
+        "graphora/agents/review.py"
+      ]
+    },
+    {
+      "id": "q11",
+      "kind": "reaches",
+      "target": "graphora/graph/queries.py",
+      "other": "graphora/ingest/walk.py",
+      "answer": "yesno",
+      "text": "Does graphora/graph/queries.py depend on graphora/ingest/walk.py, directly or through other files?",
+      "expected": "no"
+    },
+    {
+      "id": "q12",
+      "kind": "reaches",
+      "target": "graphora/api/routes.py",
+      "other": "graphora/ingest/walk.py",
+      "answer": "yesno",
+      "text": "Does graphora/api/routes.py depend on graphora/ingest/walk.py, directly or through other files?",
+      "expected": "yes"
+    }
+  ]
+}
