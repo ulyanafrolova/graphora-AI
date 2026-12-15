@@ -5,6 +5,7 @@ from __future__ import annotations
 
 import dataclasses
 from collections import Counter, defaultdict
+from collections.abc import Sequence
 from itertools import combinations
 from typing import TypeVar
 
@@ -42,6 +43,7 @@ from graphora.graph.results import (
 from graphora.graph.serialize import SCHEMA_VERSION, edge_sort_key
 
 T = TypeVar("T")
+MAX_CHANGED = 500  # changed paths of one change_impact question (specs/024-change-impact)
 
 
 class NodeNotFound(Exception):
@@ -325,6 +327,60 @@ def impact(
         items.append(_item(dep, tuple(chain), distance[dep]))
     options = {"follow_barrels": follow_barrels, "include_type_only": include_type_only, "limit": limit, "max_depth": max_depth}
     return _answer(ix, "impact", node, options, items, limit, cut=cut)
+
+
+def change_impact(
+    ix: GraphIndex,
+    targets: Sequence[str],
+    *,
+    max_depth: int | None = None,
+    include_type_only: bool = True,
+    limit: int | None = None,
+) -> Answer:
+    """What a set of changed files can break (specs/024-change-impact): every file that depends on any of them,
+    nearest first, each with one chain of imports to the nearest changed file. A path without a node (a deleted or
+    skipped file, documentation) is listed in `not_in_graph` with the reason and does not fail the answer. `tests`
+    are the test files among the changed and the affected files, all of them, whatever the limit."""
+    _check_limit(limit)
+    _check_depth(max_depth)
+    given = sorted({t for t in targets if t})
+    if not given:
+        raise ValueError("change_impact needs at least one changed path")
+    if len(given) > MAX_CHANGED:
+        raise ValueError(f"change_impact takes at most {MAX_CHANGED} changed paths, got {len(given)}")
+    changed: set[str] = set()
+    missing: list[tuple[str, str]] = []
+    for target in given:
+        try:
+            changed.add(resolve(ix, target))
+        except NodeNotFound as exc:
+            missing.append((target, exc.status))
+    g = _links(ix, include_type_only)
+
+    distance = dict.fromkeys(sorted(changed), 0)
+    level = sorted(changed)
+    depth = 0
+    while level and (max_depth is None or depth < max_depth):
+        depth += 1
+        level = sorted({dep for n in level if n in g for dep in g.predecessors(n) if dep not in distance})
+        for dep in level:
+            distance[dep] = depth
+    cut = max_depth is not None and any(dep not in distance for n in level if n in g for dep in g.predecessors(n))
+
+    items = []
+    for dep in sorted((n for n in distance if n not in changed), key=lambda n: (distance[n], n)):
+        chain = []
+        current = dep
+        while current not in changed:
+            hop = min(s for s in g.successors(current) if distance.get(s) == distance[current] - 1)
+            chain.append(ix.link(current, hop, include_type_only))
+            current = hop
+        items.append(_item(dep, tuple(chain), distance[dep]))
+    tests = tuple(sorted(n for n in distance if n.startswith("file:") and _is_test(n.partition(":")[2])))
+    options = {"include_type_only": include_type_only, "limit": limit, "max_depth": max_depth, "targets": given}
+    return _answer(
+        ix, "change_impact", None, options, items, limit, cut=cut, changed=tuple(sorted(changed)), not_in_graph=tuple(missing), tests=tests
+    )
 
 
 def _defines(node: FileNode, name: str) -> bool:

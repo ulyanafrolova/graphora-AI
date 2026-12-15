@@ -55,6 +55,13 @@ DESCRIPTIONS = {
     "its chain of imports: what can break if the file changes. " + _TARGET + "max_depth stops the search at that "
     "distance; cut tells if it stopped early. follow_barrels=true sees through index.ts re-exports and Python package imports. "
     + _TYPE_ONLY + _LEVEL + _LISTS + _CONFIDENCE,
+    "change_impact": "What a change to several files can break, in one call: every file that depends on any of the "
+    "changed files directly or through other files, nearest first, each with its chain of imports to the nearest "
+    "changed file. Use it for a pull request or a planned refactoring instead of calling impact per file. targets "
+    "are repository-relative paths; a path without a node (deleted, skipped, documentation) is listed in "
+    "not_in_graph with the reason. tests lists the test files among the changed and affected files: the tests to "
+    "run. max_depth stops the search at that distance; cut tells if it stopped early. "
+    + _TYPE_ONLY + _LISTS + _CONFIDENCE,
     "neighbors": "A file's direct imports and the files that import it, in one answer. "
     + _TARGET + _TYPE_ONLY + "limit caps each of the two lists. " + _CONFIDENCE,
     "cycles": "Groups of files that import each other in a loop, each with one example cycle of import lines. "
@@ -74,8 +81,9 @@ DESCRIPTIONS = {
     "Use a project path from it as target with level=\"project\". Empty for repositories without C# projects.",
     "key_files": "The files most depended on, ranked by transitive and then direct dependents. "
     + _TYPE_ONLY + "limit (default 10, at most 500) caps the files.",
-    "components": "Groups of files that import each other more than they import the rest (Louvain community "
-    "detection with a fixed seed), each named after its common folder, with the links between groups: how many file "
+    "components": "Groups of files that follow the project's folders: a big folder opens into its subfolders, and "
+    "only a big flat folder is split by import communities (Louvain with a fixed seed). Each group is named after "
+    "its folder, with the links between groups: how many file "
     "links, how many of them heuristic, and whether a group or link lies on an import cycle. " + _TYPE_ONLY,
     "hotspots": "Files that change often and that many files depend on: risk = commits in the 12 months before the "
     "snapshot commit × transitive dependents. Each item has commits, authors (bus factor: how many people changed "
@@ -177,6 +185,12 @@ def create_server(served: Served) -> MCPServer:
             limit=limit,
             level=level,
         )
+
+    @server.tool(description=DESCRIPTIONS["change_impact"], annotations=READ_ONLY)
+    def change_impact(
+        targets: list[str], max_depth: int | None = None, include_type_only: bool = True, limit: int = DEFAULT_LIMIT
+    ) -> CallToolResult:
+        return ask(queries.change_impact, targets, max_depth=max_depth, include_type_only=include_type_only, limit=limit)
 
     @server.tool(description=DESCRIPTIONS["neighbors"], annotations=READ_ONLY)
     def neighbors(target: str, include_type_only: bool = True, limit: int = DEFAULT_LIMIT) -> CallToolResult:

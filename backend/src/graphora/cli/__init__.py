@@ -101,7 +101,11 @@ def _parser() -> argparse.ArgumentParser:
     query = commands.add_parser("query", help="answer one question about a graph document")
     query.add_argument("graph", help="a graph JSON written by `graphora analyze`, or - for standard input")
     query.add_argument("question", choices=_QUESTIONS)
-    query.add_argument("target", nargs="?", help="a node id, a file path or an external package name; for definitions, a name")
+    query.add_argument(
+        "target",
+        nargs="*",
+        help="a node id, a file path or an external package name; for definitions, a name; for change-impact, every changed path",
+    )
     query.add_argument("--format", choices=("text", "json"), default="text")
     query.add_argument("--limit", type=int)
     query.add_argument("--no-type-only", action="store_true", help="leave out type-only links")
@@ -144,10 +148,11 @@ _QUESTIONS = (
     "definitions",
     "projects",
     "components",
+    "change-impact",
 )
 _WITH_TARGET = ("dependencies", "dependents", "impact", "neighbors", "definitions")
 _LEVEL_QUESTIONS = ("dependencies", "dependents", "impact", "cycles")
-_OPTION_QUESTIONS = {"symbol": ("dependents",), "max_depth": ("impact",), "follow_barrels": ("dependents", "impact")}
+_OPTION_QUESTIONS = {"symbol": ("dependents",), "max_depth": ("impact", "change-impact"), "follow_barrels": ("dependents", "impact")}
 
 
 def _database_url(given: str | None) -> str | None:
@@ -201,12 +206,23 @@ def _query(args: argparse.Namespace) -> int:
     from graphora.graph.results import dumps, render_text
 
     question = args.question
-    if question in _WITH_TARGET and args.target is None:
-        _log("error", f"{question} needs a target")
-        return EXIT_USAGE
-    if question not in _WITH_TARGET and args.target is not None:
-        _log("error", f"{question} takes no target")
-        return EXIT_USAGE
+    changed = list(args.target)
+    if question == "change-impact":
+        if not changed:
+            _log("error", "change-impact needs at least one changed path")
+            return EXIT_USAGE
+        args.target = None
+    else:
+        if len(changed) > 1:
+            _log("error", f"{question} takes one target")
+            return EXIT_USAGE
+        args.target = changed[0] if changed else None
+        if question in _WITH_TARGET and args.target is None:
+            _log("error", f"{question} needs a target")
+            return EXIT_USAGE
+        if question not in _WITH_TARGET and args.target is not None:
+            _log("error", f"{question} takes no target")
+            return EXIT_USAGE
     for option, allowed in _OPTION_QUESTIONS.items():
         if getattr(args, option) not in (None, False) and question not in allowed:
             _log("error", f"--{option.replace('_', '-')} is only for {' and '.join(allowed)}")
@@ -266,6 +282,10 @@ def _query(args: argparse.Namespace) -> int:
             answer = queries.definitions(ix, args.target, limit=args.limit)
         elif question == "components":
             answer = queries.components(ix, include_type_only=not args.no_type_only)
+        elif question == "change-impact":
+            answer = queries.change_impact(
+                ix, changed, max_depth=args.max_depth, include_type_only=not args.no_type_only, limit=args.limit
+            )
         else:
             answer = asks[question](ix, *target, **options)
     except InvalidGraph as exc:
