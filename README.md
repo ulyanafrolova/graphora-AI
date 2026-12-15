@@ -20,23 +20,29 @@ Via MCP, Claude Code, Cursor and others get transitive dependency answers in one
 
 <br>
 
-![Import](docs/demo/01-import.png)
+Screenshots of the running application, analyzing Graphora itself (472 files).
 
-Import a public GitHub repository or ZIP, pinned to one commit. Code is never executed.
+![Dependency graph, component level](presentation/screenshots/02-graph-system.png)
 
-![Large graph overview](docs/demo/11-large-graph-overview.png)
+The repository as components that follow its folders; every link is computed from the code, with its evidence.
 
-The whole repository as one map: files grouped into components, edges bundled, hotspots highlighted.
+![Impact of one file](presentation/screenshots/05-graph-impact.png)
 
-![Large graph zoom](docs/demo/12-large-graph-zoom.png)
+Impact mode: every file that depends on the selected one, and the chain of imports that proves it.
 
-Zoom into a component to see what a change to one file would affect.
+![Change impact](presentation/screenshots/11-change-impact.png)
 
-![Hotspots](docs/demo/07-hotspots.png)
+Change impact: paste the changed files of a pull request and get the affected files and the tests to run.
+
+![Ask agents](presentation/screenshots/07-ask.png)
+
+Agents answer in words; plain code verifies every claim and separates facts from hypotheses.
+
+![Hotspots](presentation/screenshots/10-hotspots.png)
 
 Risky files: frequently changed and heavily depended on.
 
-More screens in [docs/demo](docs/demo).
+All screens in [presentation/screenshots](presentation/screenshots); the original concept mockups are in [docs/demo](docs/demo).
 
 </details>
 
