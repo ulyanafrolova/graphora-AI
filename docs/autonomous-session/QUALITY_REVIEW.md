@@ -22,7 +22,7 @@
 | 5 | Change impact UI | `a/` and `b/` prefixes were stripped from every line, so a real folder `a/` was renamed | medium | fixed: stripped only on diff header lines; test added |
 | 6 | Agents UI | Every verified claim said "the file, the line and the link exist", also for claims where no link is checked | low-medium | fixed: wording per claim kind |
 | 7 | Cycles UI | "Smallest set of imports" although large groups use a greedy cut | low | fixed: wording says which |
-| 8 | Accessibility | Term explanations are `title` tooltips: nothing on keyboard focus or touch; `aria-label` replaced heading text | low | partly: `aria-label` removed; every term is spelled out on Guide & glossary. A real popover is open |
+| 8 | Accessibility | Term explanations are `title` tooltips: nothing on keyboard focus or touch; `aria-label` replaced heading text | low | fixed: the explanation is a real tooltip that opens on hover, keyboard focus and tap (`aria-describedby`) |
 | 9 | Import UI | Duplicate React keys for identical warnings | low | fixed |
 | 10 | Benchmark | grep tool followed in-repository symlinks pointing outside | low | fixed |
 | 11 | Benchmark | A model-supplied regular expression has no timeout | low | open (documented) |
@@ -41,15 +41,17 @@ citations deliberately not linked, path traversal in the benchmark tools, equal 
 
 ## Tests still missing (not written in this session)
 
-- HTTP `change_impact`: oversized body, bool `limit`, non-bool `include_type_only`, a query parameter on the POST.
-- `change_impact` with `ext:` / asset targets, a dependent inside a cycle, exactly 500 paths.
-- Unit tests for the benchmark's `score.parse`, `score.score` and `truth.imports`.
+Written after the review (commit `c6722a8`): HTTP body validation (invalid and too deeply nested JSON, oversized
+body, bool `limit` and `max_depth`, non-bool `include_type_only`, a query parameter on the POST), a dependent inside
+a cycle, exactly 500 paths, and the benchmark's `score.parse` and `score.score`. Still missing:
+
+- `change_impact` with `ext:` / asset targets.
+- Unit tests for the benchmark's `truth.imports` (it is checked as a whole against Graphora: 0 differences).
 - UI: Evidence wording for `query` and `definition` claims.
 
 ## Product review (own, as a first-time user)
 
 - **Value shown**: impact with a proof chain, verified vs. hypothesis in agent answers, and Change impact are the
   three places where Graphora does something a chat assistant does not. The demo script leads with them.
-- **Still weak**: the file level of a large graph is a hairball (the component level is the readable one); term
-  tooltips need a pointer; a first answer from a small local model takes a minute or more; the agents cannot yet
+- **Still weak**: the file level of a large graph is a hairball (the component level is the readable one); a first answer from a small local model takes a minute or more; the agents cannot yet
   use `change_impact`.

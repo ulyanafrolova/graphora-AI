@@ -1,4 +1,4 @@
-import type { ReactNode } from "react";
+import { type ReactNode, useId } from "react";
 
 /** One wording for every term of the product, shown in tooltips and in the guide. */
 export const GLOSSARY = {
@@ -62,12 +62,16 @@ export const GLOSSARY = {
 
 export type TermKey = keyof typeof GLOSSARY;
 
-/** A term with its explanation on hover; every term is also spelled out on the Guide & glossary screen. */
+/** A term whose explanation opens on hover and on keyboard focus (Tab) or tap; the Guide & glossary screen lists them all. */
 export function Term({ k, children }: { k: TermKey; children?: ReactNode }) {
   const entry = GLOSSARY[k];
+  const id = useId();
   return (
-    <abbr className="term" title={entry.text} tabIndex={0}>
+    <span className="term" tabIndex={0} aria-describedby={id}>
       {children ?? entry.name}
-    </abbr>
+      <span className="term-tip" role="tooltip" id={id}>
+        {entry.text}
+      </span>
+    </span>
   );
 }
