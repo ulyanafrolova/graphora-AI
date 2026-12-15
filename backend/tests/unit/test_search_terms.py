@@ -7,6 +7,13 @@ def test_split_identifier_camel_acronym_digits():
     assert split_identifier("getHTTPResponse2") == ["get", "http", "response", "2"]
 
 
+def test_split_identifier_keeps_words_with_non_ascii_letters_whole():
+    assert split_identifier("hasła") == ["hasła"]
+    assert split_identifier("sprawdzanyHasła") == ["sprawdzany", "hasła"]
+    assert split_identifier("Łódź") == ["łódź"]
+    assert split_identifier("проверяется") == ["проверяется"]
+
+
 def test_split_identifier_separators():
     assert split_identifier("hash_password") == ["hash", "password"]
     assert split_identifier("kebab-case-name") == ["kebab", "case", "name"]

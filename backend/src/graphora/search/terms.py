@@ -21,7 +21,8 @@ _EXTENSIONS = frozenset("py pyi ts tsx js jsx mjs cjs cs csproj md mdx json yaml
 STOP_WORDS = _ENGLISH | _KEYWORDS | _EXTENSIONS
 
 _WORD = re.compile(r"\w+")
-_PART = re.compile(r"[A-Z]+(?=[A-Z][a-z])|[A-Z]?[a-z]+|[A-Z]+|\d+|[^\W\d_]+")
+# Camel case splits at ASCII capitals only; any other letter continues a part, so `hasła` and `Łódź` stay whole.
+_PART = re.compile(r"[A-Z]+(?=[A-Z][a-z])|[A-Z]?[^\W\d_A-Z]+|[A-Z]+|\d+")
 
 
 def split_identifier(word: str) -> list[str]:
