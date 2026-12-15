@@ -26,7 +26,7 @@ export interface GraphViewProps {
 function focus(g: Core, node: NodeSingular | null): void {
   g.batch(() => {
     g.elements().removeClass("focus faded");
-    if (node === null || node.empty() || node.data("kind") === "cluster") return;
+    if (node === null || node.empty() || ["cluster", "box"].includes(node.data("kind") as string)) return;
     const hood = node.closedNeighborhood();
     hood.addClass("focus");
     g.elements().not(hood).addClass("faded");
@@ -117,6 +117,8 @@ export function GraphView({ route, graph, components, impact, cycles, hot, onCha
       const { onChange: change, level: current } = handlers.current;
       if (kind === "component") {
         change(current === "system" ? { node: id } : { level: "component", component: id, node: null });
+      } else if (kind === "box") {
+        return;
       } else if (kind === "cluster") {
         const component = event.target.data("component") as string | undefined;
         if (component !== undefined) change({ node: component });

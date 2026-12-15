@@ -1,4 +1,4 @@
-import { missingLinks, nodeName } from "./names";
+import { componentLabels, madeOf, missingLinks, nodeName } from "./names";
 
 import type { Answer, Component, Files } from "@/api/types";
 
@@ -29,8 +29,12 @@ export function ComponentPanel({
   const members = new Set(component.files);
   const lines = new Map((files?.files ?? []).map((f) => [`file:${f.path}`, f.line_count]));
   const loc = component.files.reduce((sum, f) => sum + (lines.get(f) ?? 0), 0);
-  const dependsOn = new Set(links.filter((l) => l.source === component.id).map((l) => l.target)).size;
-  const usedBy = new Set(links.filter((l) => l.target === component.id).map((l) => l.source)).size;
+  const labels = new Map(componentLabels(comps.map((c) => c.name)).map((label, i) => [comps[i]?.id, label]));
+  const byImports = (pairs: [string, number][]) =>
+    pairs.sort(([a, x], [b, y]) => y - x || ((labels.get(a) ?? a) < (labels.get(b) ?? b) ? -1 : 1));
+  const dependsOn = byImports(links.filter((l) => l.source === component.id).map((l) => [l.target, l.imports]));
+  const usedBy = byImports(links.filter((l) => l.target === component.id).map((l) => [l.source, l.imports]));
+  const parts = madeOf(component.files);
 
   const keyIndex = new Map((keyFiles?.items ?? []).map((item, i) => [item.node, i]));
   const best = (c: Component) => Math.min(...c.files.map((f) => keyIndex.get(f) ?? Infinity));
@@ -60,17 +64,50 @@ export function ComponentPanel({
       <div className="stats">
         <div className="stat" data-testid="depends-on">
           <span className="muted">Depends on</span>
-          <strong>{dependsOn}</strong>
+          <strong>{dependsOn.length}</strong>
         </div>
         <div className="stat" data-testid="used-by">
           <span className="muted">Used by</span>
-          <strong>{usedBy}</strong>
+          <strong>{usedBy.length}</strong>
         </div>
         <div className="stat" data-testid="centrality">
           <span className="muted">Centrality</span>
           <strong>#{rank}</strong>
         </div>
       </div>
+      {parts.length > 1 && (
+        <>
+          <div className="label">Made of</div>
+          <p className="muted mono" data-testid="made-of">
+            {parts.map(([name, n]) => `${name} ${n}`).join(" · ")}
+          </p>
+        </>
+      )}
+      {(
+        [
+          ["Depends on", "depends-on-list", dependsOn],
+          ["Used by", "used-by-list", usedBy],
+        ] as const
+      ).map(
+        ([title, id, rows]) =>
+          rows.length > 0 && (
+            <div key={id}>
+              <div className="label">{title}</div>
+              <ul className="rows" data-testid={id}>
+                {rows.map(([other, imports]) => (
+                  <li key={other}>
+                    <button type="button" className="link mono" onClick={() => onSelect(other)}>
+                      {labels.get(other) ?? other}
+                    </button>
+                    <span className="muted">
+                      {imports} {imports === 1 ? "import" : "imports"}
+                    </span>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          ),
+      )}
       {keys.length > 0 && (
         <>
           <div className="label">Key files</div>
