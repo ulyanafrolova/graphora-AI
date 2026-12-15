@@ -31,12 +31,13 @@ Expected:
 
 ```
 uv run graphora index --repository <name> --snapshot <id> --embed-model ollama:bge-m3
-uv run graphora search "jak sprawdzany jest token logowania" --repository <name> --snapshot <id>
+uv run graphora search "gdzie hashowane są hasła" --repository <name> --snapshot <id>
 ```
 
 Expected:
 - mode `hybrid`;
-- the Polish query finds the token validation code, which the lexical mode alone does not;
+- the Polish query ("where are passwords hashed") puts `hash_password` first as a `semantic` hit; the lexical mode
+  alone finds nothing (no word of the query is in the code);
 - the first file hits list their neighbours with line and confidence.
 
 ## 3. Agents use the search
