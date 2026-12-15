@@ -540,7 +540,7 @@ and a hand-made ranking gives the expected recall and MRR.
   - a short "Search" section;
   - the Explorer's tools;
   - fix the stale "Planned" items on the architecture diagram that this feature touches (agents, MCP).
-- [ ] T047 Run `make check` (with `make db` and `GRAPHORA_TEST_DATABASE_URL`) and `make lint`. Walk through
+- [X] T047 Run `make check` (with `make db` and `GRAPHORA_TEST_DATABASE_URL`) and `make lint`. Walk through
   quickstart.md §§ 1–6 and fix what differs. Mark the tasks done in this file. Change the PR body to
   `Closes #52` and list the measured numbers.
 
