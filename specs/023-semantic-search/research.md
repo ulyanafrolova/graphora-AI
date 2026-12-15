@@ -98,10 +98,15 @@ such as tantivy (rejected: a native dependency for about 150 lines of code).
 **Decision**:
 - **One setting**: `GRAPHORA_EMBED_MODEL`, in the form `provider:model` like `GRAPHORA_MODEL`. When it is unset,
   search is lexical only and nothing is contacted (CI and analyses stay offline).
-- **Recommended value**: `ollama:embeddinggemma` (≈300M parameters, multilingual, 768 dimensions, runs next to
-  `qwen3:8b` on a laptop). It is multilingual, so a Polish or Russian question can match English code.
-- **Choosing the default**: the evaluation (R11) compares it with `ollama:nomic-embed-text` and `ollama:bge-m3`.
-  If another model is clearly better on the question set, the recommendation changes in this file and the docs.
+- **Recommended value**: `ollama:bge-m3` (multilingual, 1,024 dimensions), chosen after the evaluation:
+  - **Quality.** It is the only model with no miss in the top 10 (recall@10 1.00, MRR 0.67 hybrid+expand). It
+    finds 4 of 4 questions in other languages.
+  - **Cost.** It is the slowest: 355 s for Graphora's own `backend/` (2,919 pieces), against 161 s for
+    `nomic-embed-text` and 127 s for `embeddinggemma`.
+  - **The other two.** `ollama:nomic-embed-text` is the fast choice for English questions: it finds 1 of 4 in
+    other languages. `ollama:embeddinggemma`, the first plan, finds all 4. But its hybrid MRR (0.51) is below
+    lexical alone (0.57), so it fails SC-001.
+  - **Details.** Tables are in `docs/evaluation/search.md`.
 - **Client**: `langchain`'s `init_embeddings` (`langchain-ollama` is already a dependency), in
   `search/embed.py`, the only module that names an embedding provider.
 - **Input**: `"{path} · {kind} {name}\n{text}"`, cut to 2,000 characters. Inputs go in batches of 32. Vectors are

@@ -11,7 +11,7 @@ make -C .. db
 export GRAPHORA_DATABASE_URL=postgresql://graphora:graphora@127.0.0.1:5432/graphora
 export GRAPHORA_TEST_DATABASE_URL=postgresql://graphora:graphora@127.0.0.1:5432/graphora_test
 # for the semantic part only:
-ollama pull embeddinggemma
+ollama pull bge-m3
 ```
 
 ## 1. Lexical only (no model), US3
@@ -30,7 +30,7 @@ Expected:
 ## 2. Hybrid, US1 and US2
 
 ```
-uv run graphora index --repository <name> --snapshot <id> --embed-model ollama:embeddinggemma
+uv run graphora index --repository <name> --snapshot <id> --embed-model ollama:bge-m3
 uv run graphora search "jak sprawdzany jest token logowania" --repository <name> --snapshot <id>
 ```
 
@@ -75,7 +75,7 @@ The MCP check is automated in `tests/integration` (structured content of `search
 
 ```
 uv run graphora eval-search --questions ../bench/search/questions.json --repository <name> --snapshot <id>
-GRAPHORA_EMBED_MODEL=ollama:embeddinggemma uv run graphora eval-search ... --agents
+GRAPHORA_EMBED_MODEL=ollama:bge-m3 uv run graphora eval-search ... --agents
 ```
 
 Expected:
@@ -90,5 +90,5 @@ Record the numbers in `docs/evaluation/search.md`.
 uv run pytest -m "not db and not llm and not slow" -k search
 uv run pytest -m db -k search
 uv run pytest -m slow -k search
-GRAPHORA_TEST_EMBED_MODEL=ollama:embeddinggemma uv run pytest -m llm -k search
+GRAPHORA_TEST_EMBED_MODEL=ollama:bge-m3 uv run pytest -m llm -k search
 ```

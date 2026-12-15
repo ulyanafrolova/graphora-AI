@@ -1,5 +1,5 @@
 """Search with a live embedding model (specs/023-semantic-search tasks T043). Skipped unless GRAPHORA_TEST_EMBED_MODEL
-names a model, e.g. `ollama:embeddinggemma`. Asserts structure only: citations verify, relevant files are found."""
+names a model, e.g. `ollama:bge-m3`. Asserts structure only: citations verify, relevant files are found."""
 
 import os
 import socket
