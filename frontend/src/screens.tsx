@@ -2,10 +2,12 @@ import { AskPage } from "./agents/AskPage";
 import { TracePage } from "./agents/TracePage";
 import { CodePage } from "./code/CodePage";
 import { GraphPage } from "./graph/GraphPage";
+import { ChangeImpactPage } from "./insights/ChangeImpactPage";
 import { CyclesPage } from "./insights/CyclesPage";
 import { HotspotsPage } from "./insights/HotspotsPage";
 import { McpPage } from "./integrations/McpPage";
-import { NotAvailable } from "./integrations/NotAvailable";
+import { SecurityPlanned } from "./integrations/PlannedPage";
+import { GuidePage } from "./shell/GuidePage";
 import type { RouteState } from "./state/route";
 import { useRoute } from "./state/useRoute";
 
@@ -32,8 +34,10 @@ function ScreenFor({ route }: { route: RouteState }) {
     case "mcp":
       return <McpPage route={route} />;
     case "pr-impact":
-      return <NotAvailable title="PR impact" />;
+      return <ChangeImpactPage key={`${route.repository}@${route.snapshot}`} route={route} />;
     case "security":
-      return <NotAvailable title="Security" />;
+      return <SecurityPlanned />;
+    case "guide":
+      return <GuidePage route={route} />;
   }
 }

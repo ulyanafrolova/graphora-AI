@@ -238,3 +238,18 @@
   border: 1px solid var(--unresolved);
   border-radius: var(--radius-pill);
 }
+
+.sidebar .item .tag {
+  margin-left: 8px;
+  padding: 0 7px;
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-pill);
+  color: var(--muted);
+  font-size: 11px;
+  vertical-align: 1px;
+}
+.sidebar .footnote.hint {
+  border-top: 0;
+  padding-bottom: 14px;
+  color: var(--heuristic);
+}

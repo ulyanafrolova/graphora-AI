@@ -23,7 +23,7 @@ export function CycleList({
   selected: number | null;
   onSelect: (i: number) => void;
 }) {
-  if (groups.length === 0) return <p className="muted">No cycles in this snapshot.</p>;
+  if (groups.length === 0) return null;
   return (
     <ul className="cycle-list">
       {groups.map((g, i) => (

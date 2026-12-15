@@ -1,4 +1,4 @@
-import { render, screen } from "@testing-library/react";
+import { render, screen, within } from "@testing-library/react";
 import { expect, test } from "vitest";
 
 import type { Answer, Item } from "@/api/types";
@@ -49,8 +49,11 @@ test("panel", () => {
   expect(screen.getByText("7")).toBeInTheDocument();
   expect(screen.getByText("files in 3 components")).toBeInTheDocument();
   expect(screen.getByText("~2 heuristic")).toBeInTheDocument();
-  expect(screen.getByText("and 1 more (the list is cut)")).toBeInTheDocument();
-  expect(screen.getAllByRole("listitem").map((li) => li.textContent)).toEqual(["api3", "web~2 heuristic", "auth1"]);
+  expect(screen.getByText(/and 1 more beyond the list/)).toBeInTheDocument();
+  const bars = screen.getAllByRole("list")[0] as HTMLElement;
+  expect(within(bars).getAllByRole("listitem").map((li) => li.textContent)).toEqual(["api3", "web~2 heuristic", "auth1"]);
+  // the affected files themselves, nearest first, a likely one marked
+  expect(screen.getByTestId("impact-files").children.length).toBe(IMPACT.items?.length);
 });
 
 test("nothing depends on the file", () => {

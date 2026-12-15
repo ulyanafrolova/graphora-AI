@@ -9,7 +9,7 @@
 }
 .cycles-grid {
   display: grid;
-  grid-template-columns: 340px 1fr 360px;
+  grid-template-columns: minmax(220px, 320px) minmax(0, 1fr) minmax(240px, 340px);
   gap: 20px;
   align-items: start;
 }
@@ -148,4 +148,75 @@
   height: 8px;
   border-radius: 4px;
   background: linear-gradient(90deg, #1f3d2b, #d29922, #da3633);
+}
+
+/* --- change impact (024) ---------------------------------------------------------------------------------- */
+.change-form {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-bottom: 20px;
+}
+.change-form textarea {
+  width: 100%;
+  resize: vertical;
+}
+.change-form p {
+  margin: 0;
+}
+.change-form .actions {
+  margin-top: 6px;
+}
+.stats.four {
+  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+  margin: 0 0 20px;
+}
+.change-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 2fr) minmax(260px, 1fr);
+  gap: 20px;
+  align-items: start;
+  margin-top: 20px;
+}
+.change-side {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+  min-width: 0;
+}
+.risks.affected {
+  table-layout: auto;
+}
+.risks.affected td {
+  vertical-align: top;
+}
+.risks.affected td.file a,
+.chain {
+  overflow-wrap: anywhere;
+}
+.chain {
+  color: var(--muted);
+  font-size: 13px;
+}
+@media (max-width: 1100px) {
+  .change-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+.cycles-grid .rows li {
+  flex-wrap: wrap;
+}
+.cycles-grid .mono,
+.cut-card pre {
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+}
+@media (max-width: 1250px) {
+  .cycles-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+.risks.affected td.file {
+  min-width: 240px;
 }

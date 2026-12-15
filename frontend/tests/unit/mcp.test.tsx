@@ -5,7 +5,7 @@ import info from "../fixtures/info.json";
 
 import type { Info } from "@/api/types";
 import { claudeCommand, cursorConfig, McpView } from "@/integrations/McpPage";
-import { NotAvailable } from "@/integrations/NotAvailable";
+import { SecurityPlanned } from "@/integrations/PlannedPage";
 
 const TOOLS = (info as unknown as Info).mcp_tools;
 
@@ -50,12 +50,10 @@ test("tools of the server, read-only, copy buttons", () => {
   expect(screen.queryByText(/%|vs ~/)).toBeNull();
 });
 
-test.each([
-  ["PR impact", "pr-impact"],
-  ["Security", "security"],
-])("%s is not available, with no numbers", (title) => {
-  const { container } = render(<NotAvailable title={title} />);
-  expect(screen.getByRole("heading", { name: title })).toBeInTheDocument();
+test("Security is planned, with no numbers and no result", () => {
+  const { container } = render(<SecurityPlanned />);
+  expect(screen.getByRole("heading", { name: /Security/ })).toBeInTheDocument();
   expect(screen.getByText(/not available in this version/)).toBeInTheDocument();
+  expect(screen.getByText(/makes no\s+security statement/)).toBeInTheDocument();
   expect(container.textContent).not.toMatch(/\d/);
 });

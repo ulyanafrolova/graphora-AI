@@ -1,3 +1,5 @@
+import { reasonText } from "./AnswerCard";
+
 import type { AskResult, TraceEvent } from "@/api/types";
 
 export interface ClaimRow {
@@ -25,10 +27,26 @@ const PILL: Record<string, string> = {
   heuristic: "heuristic",
 };
 
-function describe(e: TraceEvent): string {
-  if (e.tool) return `${e.tool}(${JSON.stringify(e.args ?? {})})`;
-  if (e.kind === "claim" || e.kind === "verdict" || e.kind === "hypothesis") return `${e.kind} ${e.cite ?? ""}`;
-  return e.kind;
+const KINDS: Record<string, string> = {
+  role_start: "starts",
+  claim: "claims",
+  verdict: "checks",
+  hypothesis: "keeps as hypothesis",
+  revision: "asks for more evidence",
+  end: "ends",
+  summary: "writes the summary",
+};
+
+/** One trace event in words: a tool call with its arguments, or what the role did with a citation. */
+export function describeStep(e: TraceEvent): string {
+  if (e.tool) {
+    const args = Object.entries(e.args ?? {})
+      .map(([k, v]) => `${k}=${typeof v === "string" ? v : JSON.stringify(v)}`)
+      .join(", ");
+    return `${e.tool}(${args})${e.error ? ` — failed: ${e.error}` : ""}`;
+  }
+  const what = KINDS[e.kind] ?? e.kind.replace(/_/g, " ");
+  return e.cite ? `${what} ${e.cite.split("@")[0]}` : what;
 }
 
 export function TraceView({
@@ -52,9 +70,10 @@ export function TraceView({
         <ol className="panel timeline">
           {result.trace.map((e) => (
             <li key={e.n} data-testid="trace-row" className={`role-${e.role}`}>
-              <strong>{e.role}</strong> <span className="mono">{describe(e)}</span>
+              <strong>{e.role}</strong> <span className="mono">{describeStep(e)}</span>
               {e.detail && <div className={e.kind === "revision" ? "revision" : "muted"}>{e.detail}</div>}
               {e.status && <span className={`pill ${PILL[e.status] ?? ""}`}>{e.status}</span>}
+              {e.reason && <span className="muted"> {reasonText(e.reason)}</span>}
             </li>
           ))}
         </ol>
@@ -63,12 +82,16 @@ export function TraceView({
             <div className="label">Agent flow</div>
             <p className="flow">
               <span className="pill role-explorer">Explorer</span> → <span className="pill role-analyst">Analyst</span>{" "}
-              → <span className="pill heuristic">Reviewer</span>
+              → <span className="pill role-reviewer">Reviewer</span>
+            </p>
+            <p className="muted small">
+              Explorer and Analyst are the model; the Reviewer is plain code that checks each claim against the graph.
             </p>
             {revisions > 0 && <p className="revision">request_revision · needs evidence</p>}
           </section>
           <section className="panel">
-            <div className="label">Claims</div>
+            <div className="label">Claims · the reviewer’s last verdict</div>
+            {claimRows(result.trace).length === 0 && <p className="muted">No claim was made in this run.</p>}
             <table className="risks">
               <tbody>
                 {claimRows(result.trace).map((c) => (
@@ -76,6 +99,7 @@ export function TraceView({
                     <td className="mono">{c.cite.split("@")[0]}</td>
                     <td>
                       <span className={`pill ${PILL[c.status] ?? ""}`}>{c.status}</span>
+                      {c.reason && <div className="muted small">{reasonText(c.reason)}</div>}
                     </td>
                   </tr>
                 ))}

@@ -1,3 +1,4 @@
+import { nodeName } from "./names";
 import { paletteColor } from "./style";
 
 import type { Answer } from "@/api/types";
@@ -62,7 +63,26 @@ export function ImpactPanel({ answer, components }: { answer: Answer; components
               </li>
             ))}
           </ul>
-          {answer.truncated && <p className="muted">and {more} more (the list is cut)</p>}
+          <div className="label">Nearest affected files</div>
+          <ul className="rows" data-testid="impact-files">
+            {(answer.items ?? []).slice(0, 12).map((i) => (
+              <li key={i.node}>
+                <span className="mono" title={nodeName(i.node)}>
+                  {nodeName(i.node).split("/").pop()}
+                </span>
+                <span className="muted">
+                  {i.distance === 1 ? "imports it" : `${i.distance} steps`}
+                  {i.confidence === "heuristic" ? " · likely" : ""}
+                </span>
+              </li>
+            ))}
+          </ul>
+          {(answer.truncated || (answer.items?.length ?? 0) > 12) && (
+            <p className="muted">
+              {answer.truncated ? `and ${more} more beyond the list. ` : ""}Open <em>Change impact</em> for every file with
+              its chain of imports.
+            </p>
+          )}
         </>
       )}
     </section>

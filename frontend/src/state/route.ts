@@ -1,6 +1,6 @@
 // The page address is the UI state (specs/019-frontend data-model.md § Route state).
 
-export const SCREENS = ["graph", "code", "ask", "trace", "cycles", "hotspots", "pr-impact", "security", "mcp"] as const;
+export const SCREENS = ["graph", "code", "ask", "trace", "cycles", "hotspots", "pr-impact", "security", "mcp", "guide"] as const;
 export type Screen = (typeof SCREENS)[number];
 export const LEVELS = ["system", "component", "file"] as const;
 export type Level = (typeof LEVELS)[number];

@@ -108,6 +108,9 @@ export interface Answer {
   history?: History;
   components?: Component[];
   links?: ComponentLink[];
+  changed?: string[];
+  not_in_graph?: { path: string; status: string }[];
+  tests?: string[];
 }
 
 export interface Overview {

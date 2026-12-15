@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { Link, useLocation } from "react-router";
 
 import { AnswerCard, citedFiles } from "./AnswerCard";
+import { describeStep } from "./TraceView";
 import { clearRuns, listRuns, openHistory, saveRun, type History, type Run } from "./history";
 import "./agents.css";
 
@@ -10,6 +11,7 @@ import { useInfo } from "@/api/queries";
 import { streamAsk } from "@/api/sse";
 import type { AskResult, TraceEvent } from "@/api/types";
 import { ErrorState } from "@/shell/ErrorState";
+import { Term } from "@/shell/Term";
 import { DEFAULT, snapshotOf, toPath, type RouteState } from "@/state/route";
 
 const SUGGESTED = [
@@ -20,15 +22,58 @@ const SUGGESTED = [
 
 export function StepList({ steps }: { steps: TraceEvent[] }) {
   return (
-    <ol className="steps">
-      {steps.map((s) => (
-        <li key={s.n} className={`role-${s.role}`}>
-          <strong>{s.role}</strong>{" "}
-          <span className="mono">{s.tool ? `${s.tool}(${JSON.stringify(s.args ?? {})})` : s.kind}</span>
-          {s.detail && <span className="muted"> {s.detail}</span>}
-        </li>
-      ))}
-    </ol>
+    <section className="panel" aria-live="polite">
+      <div className="label">Working · live trace</div>
+      {steps.length === 0 && <p className="muted">Waiting for the model’s first step…</p>}
+      <ol className="steps">
+        {steps.map((s) => (
+          <li key={s.n} className={`role-${s.role}`}>
+            <strong>{s.role}</strong> <span className="mono">{describeStep(s)}</span>
+            {s.status && <span className={`pill ${s.status === "heuristic" ? "heuristic" : s.status}`}>{s.status}</span>}
+            {s.detail && <span className="muted"> {s.detail}</span>}
+          </li>
+        ))}
+      </ol>
+    </section>
+  );
+}
+
+const ROLES = [
+  {
+    role: "explorer",
+    name: "Explorer",
+    text: "finds the files and names the question is about (definitions, references, source lines).",
+  },
+  {
+    role: "analyst",
+    name: "Analyst",
+    text: "asks the graph (dependents, impact, cycles) and writes claims, each with a file and line.",
+  },
+  {
+    role: "reviewer",
+    name: "Reviewer",
+    text: "is plain code, not a model: it checks every claim against the graph and the stored files.",
+  },
+];
+
+function HowItWorks({ limits }: { limits: { tool_calls: number; revisions: number } | undefined }) {
+  return (
+    <section className="panel how-agents" data-testid="how-agents">
+      <div className="label">How an answer is made</div>
+      <ol>
+        {ROLES.map((r) => (
+          <li key={r.role}>
+            <span className={`pill role-${r.role}`}>{r.name}</span> {r.text}
+          </li>
+        ))}
+      </ol>
+      <p className="muted">
+        A claim that passes is shown as a <Term k="fact">verified fact</Term> with its <code>file:line</code>; one that
+        rests on a heuristic link is <Term k="likely">likely</Term>; one that cannot be proven is sent back for more
+        evidence and, if it still fails, shown as a <Term k="hypothesis">hypothesis</Term> with the reason.
+        {limits && ` One answer may use up to ${limits.tool_calls} tool calls and ${limits.revisions} revisions.`}
+      </p>
+    </section>
   );
 }
 
@@ -103,6 +148,7 @@ export function AskPage({ route }: { route: RouteState }) {
         {error && <ErrorState error={error} onRetry={() => void ask(question)} />}
         {running && <StepList steps={steps} />}
         {shown && <AnswerCard result={shown} route={route} model={model} />}
+        {!running && !shown && !error && <HowItWorks limits={info.data?.ask.limits} />}
         <div className="suggested">
           {SUGGESTED.map((q) => (
             <button
@@ -127,17 +173,24 @@ export function AskPage({ route }: { route: RouteState }) {
           <textarea
             value={question}
             onChange={(e) => setQuestion(e.target.value)}
-            placeholder="Ask about architecture, dependencies, impact…"
+            aria-label="Question"
+            placeholder="Ask about architecture, dependencies, impact… for example: What breaks if I change src/app/auth.py?"
             rows={2}
           />
-          <button type="submit" className="primary" disabled={running}>
-            Ask
+          <button type="submit" className="primary" disabled={running || !question.trim() || info.data?.ask.enabled === false}>
+            {running ? "Answering…" : "Ask"}
           </button>
+          {running && (
+            <button type="button" onClick={() => abort.current?.abort()}>
+              Stop
+            </button>
+          )}
         </form>
       </div>
       <aside className="ask-side">
         <section className="panel">
-          <div className="label">Highlighted on graph</div>
+          <div className="label">Files cited in the answer</div>
+          <p className="muted small">Open one on the graph.</p>
           <ul className="rows">
             {cited.map((p) => (
               <li key={p}>
@@ -151,6 +204,7 @@ export function AskPage({ route }: { route: RouteState }) {
         </section>
         <section className="panel">
           <div className="label">Earlier answers</div>
+          {runs.length === 0 && <p className="muted">No questions asked about this snapshot yet. Answers are kept in this browser only.</p>}
           {history && !history.persistent && <p className="muted">This browser will not keep the history.</p>}
           <ul className="rows">
             {runs.map((r) => (

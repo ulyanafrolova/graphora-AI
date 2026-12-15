@@ -28,7 +28,10 @@ test("answer card: facts with citations, hypothesis apart, text as text", () => 
   );
   const facts = screen.getAllByTestId("fact");
   expect(facts).toHaveLength(2);
-  expect(within(facts[0] as HTMLElement).getByRole("link", { name: "loop/c.py:1" })).toHaveAttribute(
+  // the citation, and the same line again inside the evidence of the claim
+  const cited = within(facts[0] as HTMLElement).getAllByRole("link", { name: "loop/c.py:1" });
+  expect(cited).toHaveLength(2);
+  expect(cited[0]).toHaveAttribute(
     "href",
     `/r/py-cycles/${encodeURIComponent(SNAP)}/code?path=loop%2Fc.py&line=1`,
   );
@@ -37,6 +40,35 @@ test("answer card: facts with citations, hypothesis apart, text as text", () => 
   );
   expect(screen.getByText("Changing loop/a.py breaks loop/c.py and user.py.")).toBeInTheDocument();
   expect(screen.getByText("1 tool calls · 1 revisions · scripted:e2e")).toBeInTheDocument();
+  // the head counts what the reviewer decided; it never says "verified" for the whole answer
+  expect(screen.getByTestId("verdict-summary")).toHaveTextContent("✓ 2 verified facts");
+  expect(screen.getByText("1 hypothesis", { selector: ".pill" })).toBeInTheDocument();
+  const hypothesis = screen.getByTestId("hypothesis");
+  expect(hypothesis).toHaveTextContent("Why: the cited file is not in this snapshot.");
+  expect(within(hypothesis).queryByRole("link")).toBeNull(); // an unproven citation is not offered as a source
+  expect(within(facts[0] as HTMLElement).getByText(/verified by code/)).toBeInTheDocument();
+});
+
+test("an answer without facts does not claim to be verified", () => {
+  const empty = { ...answer, answer: { ...answer.answer, facts: [], likely: [], hypotheses: [], end: "no_claims" } };
+  render(
+    <MemoryRouter>
+      <AnswerCard result={empty as unknown as AskResult} route={route} model={null} />
+    </MemoryRouter>,
+  );
+  expect(screen.getByTestId("verdict-summary")).toHaveTextContent("no verified facts");
+  expect(screen.queryByText(/✓/)).toBeNull();
+  expect(screen.getByText(/made no statement that could be checked/)).toBeInTheDocument();
+});
+
+test("an early end is said", () => {
+  const cut = { ...answer, answer: { ...answer.answer, end: "budget_spent" } };
+  render(
+    <MemoryRouter>
+      <AnswerCard result={cut as unknown as AskResult} route={route} model={null} />
+    </MemoryRouter>,
+  );
+  expect(screen.getByText(/tool-call budget ran out/)).toBeInTheDocument();
 });
 
 test("ask streams steps, shows the answer and keeps it in history", async () => {
