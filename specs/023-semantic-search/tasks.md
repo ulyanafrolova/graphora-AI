@@ -506,7 +506,7 @@ and a hand-made ranking gives the expected recall and MRR.
     like `test_agents_live.py`.
   - **Structure checks**: every returned citation verifies, and for each `no_name` question the relevant file is
     in the top 10 for at least 75% of them.
-- [ ] T044 [US5] Run the evaluation and write the results:
+- [X] T044 [US5] Run the evaluation and write the results:
   - **Runs**: lexical; hybrid with `ollama:embeddinggemma`, `ollama:nomic-embed-text` and `ollama:bge-m3`;
     `--agents` with `ollama:qwen3:8b`.
   - **`docs/evaluation/search.md`**:
