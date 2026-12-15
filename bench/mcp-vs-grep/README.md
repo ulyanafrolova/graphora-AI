@@ -27,8 +27,20 @@ objectively.
 
 **Ground truth** is computed *without Graphora*: `truth.py` reads every import with Python's `ast` module and
 resolves module names to files. `truth.py --check` then compares that with Graphora's graph link by link. Result
-for this commit: 78 files, 237 links, **0 differences**. So the expected answers do not depend on the tool under
+for this commit: 78 files, 237 links, **0 differences**. So the expected answers are not read from the tool under
 test, and the check is also an independent validation of Graphora's Python analysis.
+
+Stated limits of this design:
+
+- **Scope.** All six kinds of question are structural (who imports what), which is what Graphora is built for.
+  There are no questions about what code *does*, where reading files is the right tool. The result says nothing
+  about those.
+- **One convention.** "A imports B" means the file that defines the imported module or name. A parent
+  `__init__.py` that Python also executes on `from pkg import sub` is not counted. `truth.py` and Graphora share
+  this convention, so an answer that names such an `__init__.py` is scored as wrong.
+- **Output cap.** The 4,000-character cap also cuts Graphora's long answers (q05, q07: 30+ files with chains), so
+  those two questions partly measure the cap; the model may page with `limit`.
+- **Model.** `raw.jsonl` is appended to; keep one model per file.
 
 **Metrics** (`score.py`, fixed before the runs): exact match, precision, recall and F1 over the named files;
 unsupported claims = named files that are not in the truth, split into `wrong` (existing file) and `invented`

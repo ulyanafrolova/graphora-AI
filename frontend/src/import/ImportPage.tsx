@@ -302,8 +302,8 @@ export function ImportPage({ poll = 1000 }: { poll?: number }) {
                 <details className="warnings">
                   <summary>{done.warnings.length} warnings</summary>
                   <ul className="plain">
-                    {done.warnings.map((w) => (
-                      <li key={w} className="mono small">
+                    {done.warnings.map((w, i) => (
+                      <li key={`${i}:${w}`} className="mono small">
                         {w}
                       </li>
                     ))}

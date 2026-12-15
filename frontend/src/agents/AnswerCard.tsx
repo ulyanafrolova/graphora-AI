@@ -38,6 +38,15 @@ export function reasonText(reason: string | null | undefined): string {
   return REASONS[reason] ?? reason.replace(/_/g, " ");
 }
 
+/** What the verifier checks for each kind of claim (verify/claims.py). */
+const CHECKED: Record<string, string> = {
+  dependency: "the file, the line and the link exist in this snapshot",
+  chain: "every link of the chain exists in this snapshot, on its cited line",
+  definition: "the graph has this definition in the cited file",
+  mention: "the cited line of the stored file contains the name",
+  query: "the graph's answer to this question contains it",
+};
+
 const ENDS: Record<string, string> = {
   answered: "",
   no_claims: "",
@@ -101,7 +110,7 @@ function Evidence({ part, route, verdict }: { part: AnswerPart; route: RouteStat
         )}
         <dt>Reviewer</dt>
         <dd>
-          {verdict === "verified" && "verified by code: the file, the line and the link exist in this snapshot"}
+          {verdict === "verified" && `verified by code: ${CHECKED[part.claim.kind] ?? "it matches the graph of this snapshot"}`}
           {verdict === "likely" && "checked by code, but the link is heuristic: likely, not written in code"}
           {verdict === "hypothesis" && `not proven — ${reasonText(part.reason)}`}
         </dd>

@@ -51,8 +51,9 @@ export function CyclesPage({ route }: { route: RouteState }) {
           <span className="pill">type-only</span> loops only through type imports and does not fail at run time.
         </p>
         <p>
-          <strong>Edge to remove</strong> is the smallest set of imports whose removal breaks the loop. It is a
-          suggestion computed from the graph, not a judgement about your design.
+          <strong>Edge to remove</strong> is a set of imports whose removal breaks the loop: the smallest one for
+          groups of up to 20 files, a greedy choice for larger groups (the card says which). It is a suggestion
+          computed from the graph, not a judgement about your design.
         </p>
       </div>
       {groups.length === 0 && (

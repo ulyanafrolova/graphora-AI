@@ -59,7 +59,8 @@ const COMPONENTS: Answer = {
 };
 
 test("pasted text becomes sorted unique paths", () => {
-  expect(parsePaths(" M src/b.py\n?? new.ts\n\n# comment\nsrc/a.py\nsrc/a.py\nR  old.py -> src/c.py\na/src/d.py\n./e.py\r\n")).toEqual([
+  expect(parsePaths(" M src/b.py\n?? new.ts\n\n# comment\nsrc/a.py\nsrc/a.py\nR  old.py -> src/c.py\n+++ b/src/d.py\na/keep.py\n./e.py\r\n")).toEqual([
+    "a/keep.py",
     "e.py",
     "new.ts",
     "src/a.py",
@@ -86,7 +87,7 @@ test("affected files show distance, confidence and the chain of import lines", (
   );
   expect(within((rows[0] as HTMLElement)).getByRole("link", { name: "api.py" })).toHaveAttribute("href", "/r/shop/abc/graph?level=file&node=file%3Aapi.py");
   // a likely file is never counted with the proven ones
-  expect(screen.getByText("Of them only likely").nextSibling).toHaveTextContent("1");
+  expect(screen.getByText("Of them only likely (of the 2 shown)").nextSibling).toHaveTextContent("1");
   expect(screen.getByText(/Showing the nearest 2 of 3/)).toBeInTheDocument();
 });
 
@@ -101,6 +102,17 @@ test("paths without a node, tests to run and completeness are stated", () => {
   expect(screen.getByTestId("tests-to-run")).toHaveTextContent("tests/test_api.py");
   expect(screen.getByText(/2 imports of this snapshot are/)).toBeInTheDocument();
   expect(screen.getByText("~1 likely")).toBeInTheDocument();
+});
+
+test("when no given path is in the graph, nothing is claimed", () => {
+  render(
+    <MemoryRouter>
+      <ChangeImpactView answer={{ ...ANSWER, changed: [], total: 0, truncated: false, items: [], tests: [] }} components={COMPONENTS} route={ROUTE} />
+    </MemoryRouter>,
+  );
+  expect(screen.getByTestId("none-in-graph")).toBeInTheDocument();
+  expect(screen.queryByText("Nothing in this snapshot depends on the changed files.")).toBeNull();
+  expect(screen.queryByText("no test file imports the changed files")).toBeNull();
 });
 
 test("nothing affected is said plainly", () => {

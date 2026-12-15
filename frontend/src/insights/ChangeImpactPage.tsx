@@ -37,7 +37,8 @@ export function parsePaths(text: string): string[] {
     .filter((line) => line !== "" && !line.startsWith("#"))
     .map((line) => line.replace(/^(?:[MADRCU?!]{1,2}|modified:|new file:|deleted:)\s+/, ""))
     .map((line) => (line.includes(" -> ") ? (line.split(" -> ").pop() ?? line) : line))
-    .map((line) => line.replace(/^[ab]\//, "").replace(/^\.\//, ""));
+    // only a diff header carries the a/ b/ prefixes; a real top-level folder named a or b is kept
+    .map((line) => line.replace(/^(?:\+\+\+|---) [ab]\//, "").replace(/^\.\//, ""));
   return [...new Set(paths)].sort();
 }
 
@@ -88,6 +89,8 @@ export function ChangeImpactView({ answer, components, route }: { answer: Answer
   const rows = components ? impactByComponent(answer, components) : [];
   const max = Math.max(1, ...rows.map((r) => r.resolved + r.heuristic));
   const likely = items.filter((i) => i.confidence === "heuristic").length;
+  const shown = answer.truncated ? ` (of the ${items.length} shown)` : "";
+  const none = (answer.changed?.length ?? 0) === 0;
   const tests = answer.tests ?? [];
   const missing = answer.not_in_graph ?? [];
   const graphLink = (node: string) => toPath({ ...DEFAULT, ...snapshotOf(route), level: "file", node });
@@ -103,7 +106,7 @@ export function ChangeImpactView({ answer, components, route }: { answer: Answer
           <strong>{answer.total}</strong>
         </div>
         <div className="stat">
-          <span className="muted">Of them only likely</span>
+          <span className="muted">Of them only likely{shown}</span>
           <strong className={likely ? "heuristic-text" : ""}>{likely}</strong>
         </div>
         <div className="stat">
@@ -128,7 +131,11 @@ export function ChangeImpactView({ answer, components, route }: { answer: Answer
       <div className="change-grid">
         <section className="panel">
           <h2 className="label">Affected files · nearest first</h2>
-          {answer.total === 0 ? (
+          {none ? (
+            <p className="muted" data-testid="none-in-graph">
+              None of the given paths is a file of this graph, so nothing can be said about what depends on them.
+            </p>
+          ) : answer.total === 0 ? (
             <p className="muted">Nothing in this snapshot depends on the changed files.</p>
           ) : (
             <table className="risks affected">
@@ -163,7 +170,8 @@ export function ChangeImpactView({ answer, components, route }: { answer: Answer
           )}
           {answer.truncated && (
             <p className="muted">
-              Showing the nearest {items.length} of {answer.total}; the tests and the totals count all of them.
+              Showing the nearest {items.length} of {answer.total}. “Affected files” and “Tests to run” count all of
+              them; “only likely” and “By component” count the shown ones.
             </p>
           )}
           {answer.completeness && answer.completeness.unresolved_imports > 0 && (
@@ -175,7 +183,7 @@ export function ChangeImpactView({ answer, components, route }: { answer: Answer
         </section>
         <div className="change-side">
           <section className="panel">
-            <h2 className="label">By component</h2>
+            <h2 className="label">By component{shown}</h2>
             {rows.length === 0 ? (
               <p className="muted">none</p>
             ) : (
@@ -210,7 +218,9 @@ export function ChangeImpactView({ answer, components, route }: { answer: Answer
                   </Link>
                 </li>
               ))}
-              {tests.length === 0 && <li className="muted">no test file imports the changed files</li>}
+              {tests.length === 0 && (
+                <li className="muted">{none ? "nothing to say: no given path is in the graph" : "no test file imports the changed files"}</li>
+              )}
             </ul>
             {tests.length > 0 && (
               <button type="button" onClick={() => void navigator.clipboard.writeText(tests.map(nodeName).join("\n"))}>
@@ -236,7 +246,7 @@ export function ChangeImpactPage({ route }: { route: RouteState }) {
   const hotspots = useHotspots(snapshot);
   const answer = useQuery<Answer, ApiError>({
     queryKey: ["change_impact", snapshot, asked],
-    queryFn: () => apiPost<Answer>("change_impact", { ...snapshot, targets: asked, limit: 200 }),
+    queryFn: () => apiPost<Answer>("change_impact", { ...snapshot, targets: asked, limit: 500 }),
     enabled: asked !== null,
   });
   const run = (value: string) => {

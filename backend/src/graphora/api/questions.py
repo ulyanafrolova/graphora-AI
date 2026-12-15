@@ -136,7 +136,7 @@ def _change_impact(store: Store) -> Callable[[Request], Any]:
                 raise bad_request(f"the body is larger than {MAX_BODY} bytes")
         try:
             body = json.loads(bytes(raw))
-        except (ValueError, UnicodeDecodeError):
+        except (ValueError, UnicodeDecodeError, RecursionError):
             raise bad_request("the body must be a JSON object") from None
         if not isinstance(body, dict):
             raise bad_request("the body must be a JSON object")

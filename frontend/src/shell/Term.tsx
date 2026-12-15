@@ -62,11 +62,11 @@ export const GLOSSARY = {
 
 export type TermKey = keyof typeof GLOSSARY;
 
-/** A term with its explanation on hover and for screen readers; keyboard users reach it with Tab. */
+/** A term with its explanation on hover; every term is also spelled out on the Guide & glossary screen. */
 export function Term({ k, children }: { k: TermKey; children?: ReactNode }) {
   const entry = GLOSSARY[k];
   return (
-    <abbr className="term" title={entry.text} tabIndex={0} aria-label={`${entry.name}: ${entry.text}`}>
+    <abbr className="term" title={entry.text} tabIndex={0}>
       {children ?? entry.name}
     </abbr>
   );

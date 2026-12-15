@@ -89,7 +89,8 @@ def grep_tools(root: Path) -> tuple[list[dict], Any]:
             base = _inside(root, str(args.get("path") or "."))
             if base is None or not base.exists():
                 return "error: path not found"
-            files = [base] if base.is_file() else sorted(p for p in base.rglob("*") if p.is_file())
+            found = [base] if base.is_file() else sorted(p for p in base.rglob("*") if p.is_file())
+            files = [f for f in found if f.resolve().is_relative_to(root.resolve())]  # no symlink out of the repository
             lines = []
             for f in files:
                 try:
@@ -143,7 +144,10 @@ async def ask(model: Any, schemas: list[dict], call: Any, group: str, question: 
                 if len(log) >= MAX_TOOL_CALLS:
                     result = "error: no tool calls left; answer now"
                 else:
-                    result = cut(await call(tc["name"], tc["args"] or {}))
+                    try:  # a bad argument is an error the model can recover from, in both groups
+                        result = cut(await call(tc["name"], tc["args"] or {}))
+                    except Exception as exc:
+                        result = f"error: {type(exc).__name__}: {exc}"
                     log.append({"tool": tc["name"], "args": tc["args"], "chars": len(result)})
                 messages.append(ToolMessage(result, tool_call_id=tc["id"]))
             if time.monotonic() - started > MAX_SECONDS:

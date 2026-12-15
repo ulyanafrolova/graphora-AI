@@ -28,8 +28,8 @@ def parse(answer: str, kind: str) -> list[str] | str | None:
         return None
     body = lines[-1].split(":", 1)[1].strip()
     if kind == "yesno":
-        word = re.sub(r"[^a-z]", "", body.lower())
-        return word if word in ("yes", "no") else None
+        words = re.findall(r"[a-z]+", body.lower())
+        return words[0] if words and words[0] in ("yes", "no") else None
     try:
         value = json.loads(body)
     except ValueError:
@@ -50,7 +50,9 @@ def score(row: dict, question: dict, files: set[str]) -> dict:
     if question["answer"] == "yesno":
         out |= {"correct": given == expected, "f1": 1.0 if given == expected else 0.0, "unsupported": 0}
         return out
-    named, want = set(given or []), set(expected)
+    if given is None:  # no ANSWER line: nothing is credited, even when the expected set is empty
+        return out | {"precision": 0.0, "recall": 0.0, "f1": 0.0, "correct": False, "expected": len(expected), "named": 0, "wrong": 0, "invented": 0, "unsupported": 0}
+    named, want = set(given), set(expected)
     hit = named & want
     precision = len(hit) / len(named) if named else (1.0 if not want else 0.0)
     recall = len(hit) / len(want) if want else (1.0 if not named else 0.0)
