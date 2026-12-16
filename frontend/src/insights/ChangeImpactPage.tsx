@@ -93,7 +93,15 @@ function Chain({ item, route }: { item: Item; route: RouteState }) {
   );
 }
 
-export function ChangeImpactView({ answer, components, route }: { answer: Answer; components: Answer | undefined; route: RouteState }) {
+export function ChangeImpactView({
+  answer,
+  components,
+  route,
+}: {
+  answer: Answer;
+  components: Answer | undefined;
+  route: RouteState;
+}) {
   const items = answer.items ?? [];
   const rows = components ? impactByComponent(answer, components) : [];
   const max = Math.max(1, ...rows.map((r) => r.resolved + r.heuristic));
@@ -166,7 +174,9 @@ export function ChangeImpactView({ answer, components, route }: { answer: Answer
                     </td>
                     <td>{i.distance}</td>
                     <td>
-                      <span className={`pill ${i.confidence}`}>{i.confidence === "heuristic" ? "likely" : "resolved"}</span>
+                      <span className={`pill ${i.confidence}`}>
+                        {i.confidence === "heuristic" ? "likely" : "resolved"}
+                      </span>
                       {i.type_only && <span className="pill">type-only</span>}
                     </td>
                     <td>
@@ -228,7 +238,9 @@ export function ChangeImpactView({ answer, components, route }: { answer: Answer
                 </li>
               ))}
               {tests.length === 0 && (
-                <li className="muted">{none ? "nothing to say: no given path is in the graph" : "no test file imports the changed files"}</li>
+                <li className="muted">
+                  {none ? "nothing to say: no given path is in the graph" : "no test file imports the changed files"}
+                </li>
               )}
             </ul>
             {tests.length > 0 && (
@@ -274,7 +286,9 @@ export function ChangeImpactPage({ route }: { route: RouteState }) {
   const suggestions = (answer.data?.not_in_graph ?? [])
     .map((m) => ({ path: m.path, similar: similarPaths(m.path, files) }))
     .filter((m) => m.similar.length > 0);
-  const example = (hotspots.data?.items?.length ? hotspots.data.items : (keyFiles.data?.items ?? [])).slice(0, 2).map((i) => nodeName(i.node));
+  const example = (hotspots.data?.items?.length ? hotspots.data.items : (keyFiles.data?.items ?? []))
+    .slice(0, 2)
+    .map((i) => nodeName(i.node));
 
   return (
     <div className="insight-page">
@@ -294,7 +308,7 @@ export function ChangeImpactPage({ route }: { route: RouteState }) {
         }}
       >
         <label htmlFor="changed-paths" className="label">
-          Changed files · full path from the repository root, one per line
+          Changed files
         </label>
         <textarea
           id="changed-paths"
@@ -306,18 +320,31 @@ export function ChangeImpactPage({ route }: { route: RouteState }) {
         />
         {suggestions.map((m) => (
           <div key={m.path} className="suggest" role="status" data-testid="suggestions">
-            <span>
-              <strong className="mono">{m.path}</strong> is not a full path. Did you mean:
+            <span className="muted">
+              <span className="mono">{m.path}</span> is not a full path — did you mean
             </span>
-            {m.similar.map((to) => (
-              <button key={to} type="button" className="mono" onClick={() => replace(m.path, to)}>
-                {to}
-              </button>
-            ))}
+            {m.similar.map((to) => {
+              const cut = to.lastIndexOf("/") + 1;
+              return (
+                <button
+                  key={to}
+                  type="button"
+                  className="mono"
+                  title="Use this path"
+                  onClick={() => replace(m.path, to)}
+                >
+                  <span className="dir">{to.slice(0, cut)}</span>
+                  <span className="name">{to.slice(cut)}</span>
+                  <span className="use" aria-hidden="true">
+                    ↵
+                  </span>
+                </button>
+              );
+            })}
           </div>
         ))}
         <p className="muted small">
-          Paste the output of <code>git diff --name-only main...HEAD</code> or <code>git status --short</code>.
+          Full paths from the repository root, one per line — or paste <code>git diff --name-only main...HEAD</code>.
         </p>
         <div className="actions">
           <button type="submit" className="primary" disabled={parsePaths(text).length === 0}>
@@ -346,7 +373,8 @@ export function ChangeImpactPage({ route }: { route: RouteState }) {
             </li>
             <li>
               <span className="pill resolved">resolved</span> — every link of the chain is written in code;{" "}
-              <span className="pill heuristic">likely</span> — at least one link is a <Term k="heuristic">heuristic</Term>.
+              <span className="pill heuristic">likely</span> — at least one link is a{" "}
+              <Term k="heuristic">heuristic</Term>.
             </li>
             <li>This reads one snapshot: it does not fetch a pull request or compare two commits.</li>
           </ul>

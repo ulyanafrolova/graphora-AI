@@ -226,17 +226,33 @@
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 10px;
+  gap: 8px;
   margin-top: 10px;
-  padding: 12px 14px;
-  border: 1px solid var(--heuristic);
-  border-radius: var(--radius);
-  background: var(--heuristic-bg);
+  padding-left: 12px;
+  border-left: 2px solid var(--accent);
+  font-size: 13px;
 }
 .suggest button {
-  padding: 8px 14px;
+  display: inline-flex;
+  align-items: baseline;
+  padding: 5px 10px 5px 12px;
+  border: 1px solid var(--border-strong);
+  border-radius: 999px;
+  background: var(--panel-raised);
+  font-size: 12.5px;
+}
+.suggest button:hover {
   border-color: var(--accent);
-  background: var(--accent-strong);
-  color: #fff;
+  background: color-mix(in srgb, var(--accent) 14%, var(--panel-raised));
+}
+.suggest .dir {
+  color: var(--muted);
+}
+.suggest .name {
+  color: var(--text);
   font-weight: 600;
+}
+.suggest .use {
+  margin-left: 10px;
+  color: var(--accent);
 }
