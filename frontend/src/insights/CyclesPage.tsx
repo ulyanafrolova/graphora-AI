@@ -9,7 +9,7 @@ import { nodeName } from "@/graph/names";
 import { ErrorState } from "@/shell/ErrorState";
 import { Loading } from "@/shell/Loading";
 import { Term } from "@/shell/Term";
-import { DEFAULT, snapshotOf, toPath, type RouteState } from "@/state/route";
+import { DEFAULT, fileOnGraph, snapshotOf, toPath, type RouteState } from "@/state/route";
 import { useAsk, useGo } from "@/state/useRoute";
 
 export function CyclesPage({ route }: { route: RouteState }) {
@@ -87,7 +87,7 @@ export function CyclesPage({ route }: { route: RouteState }) {
               })}
             </ul>
             <p>
-              <Link to={toPath({ ...DEFAULT, ...snapshot, level: "file", node: group.files[0] ?? null })}>
+              <Link to={toPath(group.files[0] === undefined ? { ...DEFAULT, ...snapshot } : fileOnGraph(snapshot, group.files[0]))}>
                 Show on the graph
               </Link>
             </p>

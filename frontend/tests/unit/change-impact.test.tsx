@@ -85,7 +85,7 @@ test("affected files show distance, confidence and the chain of import lines", (
     "href",
     "/r/shop/abc/code?path=web%2Flogin.ts&line=9",
   );
-  expect(within((rows[0] as HTMLElement)).getByRole("link", { name: "api.py" })).toHaveAttribute("href", "/r/shop/abc/graph?level=file&node=file%3Aapi.py");
+  expect(within((rows[0] as HTMLElement)).getByRole("link", { name: "api.py" })).toHaveAttribute("href", "/r/shop/abc/graph?level=component&node=file%3Aapi.py");
   // a likely file is never counted with the proven ones
   expect(screen.getByText("Of them only likely (of the 2 shown)").nextSibling).toHaveTextContent("1");
   expect(screen.getByText(/Showing the nearest 2 of 3/)).toBeInTheDocument();

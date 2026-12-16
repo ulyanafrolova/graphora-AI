@@ -6,7 +6,7 @@ import { useFiles, useHotspots } from "@/api/queries";
 import { ErrorState } from "@/shell/ErrorState";
 import { Loading } from "@/shell/Loading";
 import { Term } from "@/shell/Term";
-import { snapshotOf, type RouteState } from "@/state/route";
+import { fileOnGraph, snapshotOf, type RouteState } from "@/state/route";
 import { useGo } from "@/state/useRoute";
 
 export function HotspotsPage({ route }: { route: RouteState }) {
@@ -18,7 +18,7 @@ export function HotspotsPage({ route }: { route: RouteState }) {
   if (!hotspots.data) return <Loading what="hotspots" />;
   const lines = new Map((files.data?.files ?? []).map((f) => [f.path, f.line_count]));
   const history = hotspots.data.history;
-  const open = (node: string) => go({ ...route, screen: "graph", node });
+  const open = (node: string) => go(fileOnGraph(route, node));
   const available = history !== undefined && history.status !== "not_available";
   return (
     <div className="insight-page">

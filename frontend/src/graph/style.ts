@@ -361,4 +361,10 @@ STYLE.push({
 });
 STYLE.push({ selector: "node.file[size].impacted", style: { "border-width": 3, "border-color": COLOR.impact } });
 STYLE.push({ selector: "node.selected", style: { "border-color": COLOR.selected, "border-width": 4 } });
+// a file just opened from another screen or a list: a glow for a moment, so the eye finds it
+export const LOCATED = {
+  selector: "node.located",
+  style: { "underlay-color": COLOR.selected, "underlay-opacity": 0.5, "underlay-padding": 18, "underlay-shape": "ellipse" },
+} as const;
+STYLE.push(LOCATED as unknown as (typeof STYLE)[number]);
 STYLE.push({ selector: "node.impacted", style: { "border-color": COLOR.impact, "border-width": 3 } });

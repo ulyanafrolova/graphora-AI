@@ -2,7 +2,7 @@ import type { Core, NodeSingular } from "cytoscape";
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 
 import { download, Minimap } from "./Minimap";
-import { createGraph, placeAndLayout, refit, WEBGL_FROM } from "./cy";
+import { createGraph, locate, placeAndLayout, refit, WEBGL_FROM } from "./cy";
 import { toElements } from "./elements";
 import { missingLinks } from "./names";
 import { COLOR } from "./style";
@@ -87,10 +87,12 @@ export function GraphView({ route, graph, components, impact, cycles, hot, onCha
   };
   // the selection keeps its neighbourhood in focus, except in impact mode, which paints its own
   const focused = route.impact ? null : route.node;
-  const handlers = useRef({ onChange, level, focused });
+  const handlers = useRef({ onChange, level, focused, node: route.node });
   useLayoutEffect(() => {
-    handlers.current = { onChange, level, focused };
+    handlers.current = { onChange, level, focused, node: route.node };
   });
+  // a file picked on the canvas is already under the pointer; one picked anywhere else is brought into view
+  const tapped = useRef(false);
 
   useEffect(() => {
     if (box.current === null) return;
@@ -123,6 +125,7 @@ export function GraphView({ route, graph, components, impact, cycles, hot, onCha
         const component = event.target.data("component") as string | undefined;
         if (component !== undefined) change({ node: component });
       } else {
+        tapped.current = id !== handlers.current.node;
         change({ node: id });
       }
     });
@@ -194,6 +197,18 @@ export function GraphView({ route, graph, components, impact, cycles, hot, onCha
     }
     focus(g, focused === null ? null : g.getElementById(focused));
   }, [elements, focused, ready]);
+
+  useEffect(() => {
+    const g = cy.current;
+    if (g === null || !ready || route.node === null || !route.node.startsWith("file:")) return;
+    if (tapped.current) {
+      tapped.current = false;
+      return;
+    }
+    locate(g, g.getElementById(route.node));
+    // the layout (structure) is part of it: a file is located again when its component opens
+     
+  }, [route.node, ready, structure]);
 
   const shown = component === null ? 0 : component.files.length;
   return (

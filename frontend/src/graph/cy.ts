@@ -335,6 +335,17 @@ function scaleClusterLabels(cy: Core): void {
   });
 }
 
+/** Bring one node into view: glide to it, close enough to read it and its neighbours, and let it glow for a moment. */
+export function locate(cy: Core, node: NodeSingular): void {
+  if (node.empty()) return;
+  const box = node.closedNeighborhood().nodes().boundingBox();
+  const fit = Math.min((cy.width() - 160) / Math.max(box.w, 1), (cy.height() - 160) / Math.max(box.h, 1));
+  const zoom = Math.min(1.5, Math.max(0.9, fit));
+  cy.stop();
+  cy.animate({ center: { eles: node }, zoom, duration: 500, easing: "ease-in-out-cubic" });
+  node.flashClass("located", 1800);
+}
+
 /** The whole graph in view, never zoomed in past 1.5×: after a layout and whenever the canvas changes size. */
 export function refit(cy: Core): void {
   const leaves = cy.nodes().filter((n) => n.isChildless());

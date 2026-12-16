@@ -12,7 +12,7 @@ import { streamAsk } from "@/api/sse";
 import type { AskResult, TraceEvent } from "@/api/types";
 import { ErrorState } from "@/shell/ErrorState";
 import { Term } from "@/shell/Term";
-import { DEFAULT, snapshotOf, toPath, type RouteState } from "@/state/route";
+import { fileOnGraph, snapshotOf, toPath, type RouteState } from "@/state/route";
 
 const SUGGESTED = [
   "Which files depend on the most-used file?",
@@ -194,7 +194,7 @@ export function AskPage({ route }: { route: RouteState }) {
           <ul className="rows">
             {cited.map((p) => (
               <li key={p}>
-                <Link className="mono" to={toPath({ ...DEFAULT, ...snapshotOf(route), node: `file:${p}` })}>
+                <Link className="mono" to={toPath(fileOnGraph(route, `file:${p}`))}>
                   {p}
                 </Link>
               </li>

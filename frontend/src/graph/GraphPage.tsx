@@ -8,23 +8,29 @@ import "./graph.css";
 import { useComponents, useCycles, useGraph, useHotspots, useImpact } from "@/api/queries";
 import { ErrorState } from "@/shell/ErrorState";
 import { Loading } from "@/shell/Loading";
-import { snapshotOf, type RouteState } from "@/state/route";
+import { showSelected, snapshotOf, type RouteState } from "@/state/route";
 import { useGo } from "@/state/useRoute";
 
-export function GraphPage({ route }: { route: RouteState }) {
+export function GraphPage({ route: asked }: { route: RouteState }) {
   const go = useGo();
-  const snapshot = snapshotOf(route);
+  const snapshot = snapshotOf(asked);
   const graph = useGraph(snapshot);
   const components = useComponents(snapshot);
   const cycles = useCycles(snapshot);
   const hotspots = useHotspots(snapshot);
   const hot = useMemo(() => new Set((hotspots.data?.items ?? []).slice(0, 10).map((i) => i.node)), [hotspots.data]);
   // fetched on selection, so that switching impact mode on does not wait for the service
-  const impact = useImpact(snapshot, route.impact || route.node?.startsWith("file:") ? route.node : null);
+  const impact = useImpact(snapshot, asked.impact || asked.node?.startsWith("file:") ? asked.node : null);
   const impacted = useMemo(
-    () => (route.impact && impact.data ? new Set((impact.data.items ?? []).map((i) => i.node)) : null),
-    [route.impact, impact.data],
+    () => (asked.impact && impact.data ? new Set((impact.data.items ?? []).map((i) => i.node)) : null),
+    [asked.impact, impact.data],
   );
+  // a selected file is always drawn: its component opens for it (a link from another screen, or from the side panel)
+  const route = useMemo(() => showSelected(asked, components.data?.components ?? []), [asked, components.data]);
+  const select = (next: Partial<RouteState>) => {
+    const file = typeof next.node === "string" && next.node.startsWith("file:") && next.screen === undefined;
+    go({ ...route, ...next, ...(file && route.level === "system" ? { level: "component" as const } : {}) });
+  };
 
   const failed = graph.error ?? components.error;
   const retry = () => {
@@ -56,7 +62,7 @@ export function GraphPage({ route }: { route: RouteState }) {
         route={route}
         components={components.data}
         impact={route.impact ? impact.data : undefined}
-        onChange={(next) => go({ ...route, ...next })}
+        onChange={select}
       />
     </div>
   );

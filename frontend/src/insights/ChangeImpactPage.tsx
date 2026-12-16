@@ -12,7 +12,7 @@ import { nodeName } from "@/graph/names";
 import { paletteColor } from "@/graph/style";
 import { ErrorState } from "@/shell/ErrorState";
 import { Term } from "@/shell/Term";
-import { DEFAULT, snapshotOf, toPath, type RouteState } from "@/state/route";
+import { DEFAULT, fileOnGraph, snapshotOf, toPath, type RouteState } from "@/state/route";
 
 const KEY = "graphora.changed";
 
@@ -93,7 +93,7 @@ export function ChangeImpactView({ answer, components, route }: { answer: Answer
   const none = (answer.changed?.length ?? 0) === 0;
   const tests = answer.tests ?? [];
   const missing = answer.not_in_graph ?? [];
-  const graphLink = (node: string) => toPath({ ...DEFAULT, ...snapshotOf(route), level: "file", node });
+  const graphLink = (node: string) => toPath(fileOnGraph(route, node));
   return (
     <div data-testid="change-impact-result">
       <div className="stats four">
