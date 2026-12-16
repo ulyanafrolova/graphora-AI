@@ -24,9 +24,16 @@ export function TracePage({ route }: { route: RouteState }) {
   const run = runs.find((r) => String(r.created) === route.run) ?? runs[0];
   if (!run)
     return (
-      <p className="muted">
-        No answers yet. <Link to={toPath({ ...route, screen: "ask" })}>Ask agents</Link>
-      </p>
+      <div className="trace-page">
+        <header>
+          <h1>Agent trace</h1>
+          <p className="muted">Every step behind an answer: tool calls, claims and verdicts.</p>
+        </header>
+        <p className="explain">
+          No answers yet for this snapshot. <Link to={toPath({ ...route, screen: "ask" })}>Ask the agents</Link> a
+          question first; its trace appears here.
+        </p>
+      </div>
     );
   return <TraceView question={run.question} result={run.result} limits={info.data?.ask.limits ?? null} />;
 }

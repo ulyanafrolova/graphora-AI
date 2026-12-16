@@ -1,6 +1,6 @@
 // The page address is the UI state (specs/019-frontend data-model.md § Route state).
 
-export const SCREENS = ["graph", "code", "ask", "trace", "cycles", "hotspots", "pr-impact", "security", "mcp"] as const;
+export const SCREENS = ["graph", "code", "ask", "trace", "cycles", "hotspots", "pr-impact", "security", "mcp", "guide"] as const;
 export type Screen = (typeof SCREENS)[number];
 export const LEVELS = ["system", "component", "file"] as const;
 export type Level = (typeof LEVELS)[number];
@@ -79,6 +79,21 @@ export function parseRoute(pathname: string, search: string): RouteState | null 
     group: positive(q.get("group")),
     run: q.get("run"),
   };
+}
+
+/** The address that shows one file on the graph: its component opened, the file selected and brought into view. */
+export function fileOnGraph(at: { repository: string; snapshot: string }, node: string): RouteState {
+  return { ...DEFAULT, repository: at.repository, snapshot: at.snapshot, screen: "graph", level: "component", node };
+}
+
+/** A route whose selected file is actually drawn: the component level opens the component that holds the file,
+ * or falls back to the file level when no component lists it. */
+export function showSelected(state: RouteState, components: { id: string; files: string[] }[]): RouteState {
+  const node = state.node;
+  if (state.level !== "component" || node === null || !node.startsWith("file:")) return state;
+  const holder = components.find((c) => c.files.includes(node));
+  if (holder === undefined) return state.component === null ? { ...state, level: "file" } : state;
+  return holder.id === state.component ? state : { ...state, component: holder.id };
 }
 
 export function toPath(state: RouteState): string {

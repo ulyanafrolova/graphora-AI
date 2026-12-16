@@ -1,3 +1,5 @@
+import { Link } from "react-router";
+
 import { CutCard } from "./CutCard";
 import { CycleList } from "./CycleList";
 import "./insights.css";
@@ -6,7 +8,9 @@ import { useCycles, useLineTexts } from "@/api/queries";
 import { nodeName } from "@/graph/names";
 import { ErrorState } from "@/shell/ErrorState";
 import { Loading } from "@/shell/Loading";
-import { snapshotOf, type RouteState } from "@/state/route";
+import { More } from "@/shell/More";
+import { Term } from "@/shell/Term";
+import { DEFAULT, fileOnGraph, snapshotOf, toPath, type RouteState } from "@/state/route";
 import { useAsk, useGo } from "@/state/useRoute";
 
 export function CyclesPage({ route }: { route: RouteState }) {
@@ -32,30 +36,60 @@ export function CyclesPage({ route }: { route: RouteState }) {
       <header className="insight-head">
         <div>
           <h1>Cycles</h1>
-          <p className="muted">
-            Circular dependencies found with graph algorithms · suggestions are recommendations only
-          </p>
+          <p className="muted">Files that import each other in a loop.</p>
         </div>
         <span className={cycles.data.total > 0 ? "pill cycle" : "pill resolved"}>
           {cycles.data.total} cycles · {modules} modules
         </span>
       </header>
+      <More label="Why do cycles matter, and what is “edge to remove”?">
+        <p>
+          <strong>Why it matters.</strong> Files in a <Term k="cycle">cycle</Term> cannot be understood, tested or
+          moved one at a time, and in Python or JavaScript a cycle can fail when the modules load. A cycle marked{" "}
+          <span className="pill">type-only</span> loops only through type imports and does not fail at run time.
+        </p>
+        <p>
+          <strong>Edge to remove</strong> is a set of imports whose removal breaks the loop: the smallest one for
+          groups of up to 20 files, a greedy choice for larger groups (the card says which). It is a suggestion
+          computed from the graph, not a judgement about your design.
+        </p>
+      </More>
+      {groups.length === 0 && (
+        <p className="explain" data-testid="no-cycles">
+          <strong>No cycles in this snapshot.</strong> No group of analyzed files imports each other in a loop.
+        </p>
+      )}
       <div className="cycles-grid">
         <CycleList groups={groups} selected={index} onSelect={(i) => go({ ...route, group: i + 1 })} />
         {group && (
           <section className="panel">
-            <div className="label">Before</div>
+            <div className="label">The loop · {group.cycle.length} imports</div>
             <ul className="rows">
-              {group.cycle.map((l) => (
-                <li key={`${l.source}->${l.target}`} className={isCut(l) ? "cut" : ""}>
-                  <span className="mono">{`${nodeName(l.source)} → ${nodeName(l.target)}`}</span>
-                  <span className="mono muted">
-                    {l.edges[0] ? `${nodeName(l.edges[0].source)}:${l.edges[0].line}` : ""}
-                  </span>
-                </li>
-              ))}
+              {group.cycle.map((l) => {
+                const e = l.edges[0];
+                return (
+                  <li key={`${l.source}->${l.target}`} className={isCut(l) ? "cut" : ""}>
+                    <span className="mono">{`${nodeName(l.source)} → ${nodeName(l.target)}`}</span>
+                    {e && (
+                      <Link
+                        className="mono"
+                        title="Open the import line"
+                        to={toPath({ ...DEFAULT, ...snapshot, screen: "code", path: nodeName(e.source), line: e.line })}
+                      >
+                        {`${nodeName(e.source)}:${e.line}`}
+                      </Link>
+                    )}
+                    {l.confidence === "heuristic" && <span className="pill heuristic">likely</span>}
+                  </li>
+                );
+              })}
             </ul>
-            <div className="label">After (suggested)</div>
+            <p>
+              <Link to={toPath(group.files[0] === undefined ? { ...DEFAULT, ...snapshot } : fileOnGraph(snapshot, group.files[0]))}>
+                Show on the graph
+              </Link>
+            </p>
+            <div className="label">After the suggested removal</div>
             <ul className="rows">
               {group.cycle
                 .filter((l) => !isCut(l))

@@ -81,7 +81,7 @@ test("top risks: numbers only, bus factor colours", () => {
     .getAllByRole("row")
     .slice(1)
     .map((r) => r.textContent);
-  expect(rows).toEqual(["a.py1041", "b.py542", "c.py223"]);
+  expect(rows).toEqual(["a.py104401", "b.py54202", "c.py2243"]);
   expect(screen.getByText("1")).toHaveClass("cycle");
   expect(screen.getByText("2", { selector: ".pill" })).toHaveClass("heuristic");
 });

@@ -25,7 +25,16 @@ export function ItemLinks({
           ) : (
             <span className="mono">{nodeName(i.node)}</span>
           )}
-          <span className={`pill ${i.kind === "external" ? "" : i.confidence}`}>
+          <span
+            className={`pill ${i.kind === "external" ? "" : i.confidence}`}
+            title={
+              i.kind === "external"
+                ? "A package outside the repository"
+                : i.confidence === "heuristic"
+                  ? "Likely link, not written in code"
+                  : `Written in code${i.chain[0]?.edges[0] ? `: ${nodeName(i.chain[0].edges[0].source)}:${i.chain[0].edges[0].line}` : ""}`
+            }
+          >
             {i.kind === "external" ? "external" : i.confidence}
           </span>
         </li>

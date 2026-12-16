@@ -1,3 +1,4 @@
+
 import { useEffect, useState } from "react";
 import { Link, useSearchParams } from "react-router";
 
@@ -5,10 +6,11 @@ import "./import.css";
 
 import { ApiError, apiGet, apiPost, apiUpload } from "@/api/client";
 import type { CoverageFile } from "@/api/graph.gen";
-import { useGraph, useInfo } from "@/api/queries";
+import { useGraph, useInfo, useRepositories } from "@/api/queries";
 import type { Job, Limits, Stage } from "@/api/types";
 import { ErrorState } from "@/shell/ErrorState";
 import { languageName, shortSnapshot } from "@/shell/Header";
+import { More } from "@/shell/More";
 import { thousands } from "@/shell/format";
 import { DEFAULT, rememberSnapshot, toPath } from "@/state/route";
 
@@ -97,6 +99,40 @@ function Coverage({ repository, snapshot }: { repository: string; snapshot: stri
   );
 }
 
+const GITHUB = /^https:\/\/github\.com\/[^/\s]+\/[^/\s]+\/?$/;
+
+/** Stored analyses, so that a returning user opens one without analyzing again. */
+function Analyzed() {
+  const repositories = useRepositories();
+  const rows = (repositories.data?.repositories ?? []).flatMap((r) => r.snapshots.map((s) => ({ name: r.name, snapshot: s })));
+  return (
+    <section className="panel" data-testid="analyzed">
+      <div className="label">Already analyzed · {rows.length}</div>
+      {repositories.isPending && <p className="muted">loading…</p>}
+      {repositories.data && rows.length === 0 && (
+        <p className="muted">Nothing yet. Analyze a repository on the left; its snapshot will be listed here.</p>
+      )}
+      <ul className="rows">
+        {rows.map((r) => (
+          <li key={`${r.name}@${r.snapshot}`}>
+            <Link to={toPath({ ...DEFAULT, repository: r.name, snapshot: r.snapshot })} title={`${r.name} @ ${r.snapshot}`}>
+              {r.name}
+            </Link>
+            <span className="mono muted">{shortSnapshot(r.snapshot)}</span>
+          </li>
+        ))}
+      </ul>
+    </section>
+  );
+}
+
+const HOW = [
+  "The snapshot is fetched at one exact commit (or the ZIP is unpacked safely).",
+  "Languages are detected; Python, TypeScript/JavaScript and C# are fully analyzed, the rest is listed as detected only.",
+  "Imports are parsed and resolved to files. What cannot be resolved is counted, never guessed.",
+  "The graph is stored. The same snapshot is reused next time instead of being analyzed again.",
+];
+
 export function ImportPage({ poll = 1000 }: { poll?: number }) {
   const info = useInfo();
   const [tab, setTab] = useState<"github" | "zip">("github");
@@ -142,12 +178,13 @@ export function ImportPage({ poll = 1000 }: { poll?: number }) {
     if (done !== null) rememberSnapshot(done.repository, done.snapshot);
   }, [done]);
   const progressing = job !== null && !(job.stage === "done" && seen.length <= 1);
+  const working = job !== null && job.stage !== "done" && job.stage !== "failed";
 
   return (
     <div className="import-page">
       <header>
         <h1>Import repository</h1>
-        <p className="muted">Public GitHub repository or ZIP archive. Analysis is pinned to a single commit.</p>
+        <p className="muted">A public GitHub repository or a ZIP archive, pinned to one commit. The code is never run.</p>
       </header>
       <div className="import-grid">
         <div className="import-left">
@@ -175,15 +212,24 @@ export function ImportPage({ poll = 1000 }: { poll?: number }) {
                     onChange={(e) => setUrl(e.target.value)}
                     placeholder="https://github.com/owner/repo"
                     required
+                    aria-invalid={url !== "" && !GITHUB.test(url.trim())}
                   />
                 </label>
+                {url !== "" && !GITHUB.test(url.trim()) && (
+                  <span className="field-hint" role="status">
+                    Expected a repository address like https://github.com/owner/repo
+                  </span>
+                )}
                 <label>
                   Branch, tag or commit
                   <input value={ref} onChange={(e) => setRef(e.target.value)} placeholder="default branch" />
                 </label>
-                <button type="submit" className="primary" disabled={!info.data?.jobs.enabled}>
-                  Analyze
+                <button type="submit" className="primary" disabled={!info.data?.jobs.enabled || working}>
+                  {working ? "Analyzing…" : "Analyze"}
                 </button>
+                {info.data && !info.data.jobs.enabled && (
+                  <span className="field-hint">Analysis jobs are off in this service; stored snapshots can still be opened.</span>
+                )}
               </form>
             ) : (
               <div className="dropzone">
@@ -235,12 +281,34 @@ export function ImportPage({ poll = 1000 }: { poll?: number }) {
             </div>
           )}
           {done && (
+            <button type="button" onClick={reset}>
+              Analyze another repository
+            </button>
+          )}
+          {done && (
             <section className="panel">
               <div className="label">Snapshot</div>
               <p>
                 {done.repository} @ <span className="mono accent">{shortSnapshot(done.snapshot)}</span> · pinned,
                 reproducible
               </p>
+              <p className="muted" data-testid="result-line">
+                {done.action === "reused" ? "Reused the stored analysis of this snapshot (nothing was analyzed again). " : ""}
+                {thousands(done.files)} files · {thousands(done.edges)} links ·{" "}
+                {done.unresolved > 0 ? `${thousands(done.unresolved)} imports unresolved (counted, not guessed)` : "no unresolved imports"}
+              </p>
+              {done.warnings.length > 0 && (
+                <details className="warnings">
+                  <summary>{done.warnings.length} warnings</summary>
+                  <ul className="plain">
+                    {done.warnings.map((w, i) => (
+                      <li key={`${i}:${w}`} className="mono small">
+                        {w}
+                      </li>
+                    ))}
+                  </ul>
+                </details>
+              )}
               <Link
                 className="button primary"
                 to={toPath({ ...DEFAULT, repository: done.repository, snapshot: done.snapshot })}
@@ -250,6 +318,18 @@ export function ImportPage({ poll = 1000 }: { poll?: number }) {
             </section>
           )}
           {done && <Coverage repository={done.repository} snapshot={done.snapshot} />}
+          {job === null && !error && (
+            <>
+              <Analyzed />
+              <More label="What happens when you analyze?">
+                <ol className="how">
+                  {HOW.map((h) => (
+                    <li key={h}>{h}</li>
+                  ))}
+                </ol>
+              </More>
+            </>
+          )}
         </div>
       </div>
     </div>

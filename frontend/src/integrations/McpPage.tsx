@@ -6,6 +6,8 @@ import { useInfo } from "@/api/queries";
 import type { Info } from "@/api/types";
 import { ErrorState } from "@/shell/ErrorState";
 import { Loading } from "@/shell/Loading";
+import { More } from "@/shell/More";
+import { Term } from "@/shell/Term";
 import type { RouteState } from "@/state/route";
 
 const BACKEND = "<graphora>/backend";
@@ -79,12 +81,22 @@ export function McpView({
       <header className="mcp-head">
         <div>
           <h1>MCP for coding agents</h1>
-          <p className="muted">
-            Expose this snapshot to Claude Code, Cursor and any MCP-compatible agent: graph answers in one tool call
-          </p>
+          <p className="muted">Give Claude Code, Cursor or any MCP agent this graph as tools.</p>
         </div>
         <span className="pill resolved">server · stdio, started by the agent</span>
       </header>
+      <More label="What is MCP, and how do I connect?">
+        <p>
+          <strong>What this is.</strong> <Term k="mcp">MCP</Term> lets a coding agent call Graphora’s graph questions as
+          tools. Instead of searching the repository file by file, the agent asks “what depends on this file?” and
+          gets the computed answer with <code>file:line</code> for every link.
+        </p>
+        <p>
+          <strong>How to connect.</strong> 1) Keep this snapshot stored (it is). 2) Copy a snippet below and replace the
+          two placeholders. 3) The agent starts the server itself; nothing listens on the network. All tools are
+          read-only.
+        </p>
+      </More>
       <div className="mcp-grid">
         <div className="mcp-left">
           <section className="panel">
@@ -121,7 +133,7 @@ export function McpView({
             <i />
             <i />
             <span>
-              {repository} @ {snapshot} · coding agent
+              {repository} @ {snapshot} · coding agent · illustration
             </span>
           </div>
           <div className="terminal-body">
@@ -131,10 +143,6 @@ export function McpView({
             </p>
             <p className="call">
               ● Calling <code>graphora.cycles</code>()
-            </p>
-            <p className="muted">
-              Every answer is computed from the stored graph of this snapshot, with file:line provenance for each edge;
-              the agent does not need to search the repository.
             </p>
           </div>
         </section>

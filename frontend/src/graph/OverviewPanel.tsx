@@ -1,5 +1,6 @@
 import { useComponents, useCycles, useOverview, type Snapshot } from "@/api/queries";
 import { shortSnapshot } from "@/shell/Header";
+import { Term } from "@/shell/Term";
 import { thousands } from "@/shell/format";
 
 export function OverviewPanel({ snapshot }: { snapshot: Snapshot }) {
@@ -30,9 +31,21 @@ export function OverviewPanel({ snapshot }: { snapshot: Snapshot }) {
           <strong className={cycles.data?.total ? "cycle-text" : ""}>{thousands(cycles.data?.total)}</strong>
         </div>
       </div>
+      {overview.data && overview.data.unresolved_imports > 0 && (
+        <p className="muted small" data-testid="unresolved-note">
+          {thousands(overview.data.unresolved_imports)} imports are <Term k="unresolved">unresolved</Term>: counted, never
+          guessed.
+        </p>
+      )}
+      <div className="label">Start here</div>
+      <ul className="plain">
+        <li>Click a circle to open a component, then a file</li>
+        <li>Select a file and switch on Impact mode to see what a change can break</li>
+        <li>Search finds files and names of classes and functions</li>
+      </ul>
       <div className="label">How it stays readable</div>
       <ul className="plain">
-        <li>Louvain clusters → components</li>
+        <li>Components follow the folders</li>
         <li>Links between components are bundled</li>
         <li>Labels appear as you zoom in</li>
         <li>Collapse / expand any component</li>
@@ -46,6 +59,8 @@ export function OverviewPanel({ snapshot }: { snapshot: Snapshot }) {
         <li>
           <span className="cycle-text">—</span> link with a cycle
         </li>
+        <li>solid line = resolved (written in code)</li>
+        <li>dashed line = heuristic (likely)</li>
       </ul>
     </aside>
   );

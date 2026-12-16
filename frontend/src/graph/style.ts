@@ -210,6 +210,31 @@ STYLE.push({
 // File level: dots in clusters (elements.ts, clusterLayout in cy.ts)
 const SANS = "-apple-system, Inter, Segoe UI, sans-serif";
 STYLE.push(
+  // Component level: a subfolder of the open component, drawn around its files
+  {
+    selector: "node.box",
+    style: {
+      shape: "round-rectangle",
+      padding: "18px",
+      "background-color": COLOR.panel,
+      "background-opacity": 0.35,
+      "border-width": 1,
+      "border-style": "dashed",
+      "border-color": COLOR.muted,
+      "border-opacity": 0.5,
+      label: "data(label)",
+      "text-valign": "top",
+      "text-halign": "left",
+      "text-margin-x": 14,
+      "text-margin-y": -4,
+      color: COLOR.muted,
+      "font-family": SANS,
+      "font-size": 20,
+      "font-weight": "bold",
+      "min-zoomed-font-size": 0,
+    },
+  },
+  { selector: "node.box.faded", style: { opacity: 1 } },
   {
     selector: "node.cluster",
     style: {
@@ -297,6 +322,8 @@ STYLE.push(
       "z-index": 10,
     },
   },
+  // links of the component in focus say how many imports they stand for
+  { selector: "edge.between.focus", style: { label: "data(hover)", width: "mapData(imports, 1, 30, 2, 9)" } },
 );
 for (let i = 1; i <= PALETTE.length; i++) {
   STYLE.push(
@@ -334,4 +361,10 @@ STYLE.push({
 });
 STYLE.push({ selector: "node.file[size].impacted", style: { "border-width": 3, "border-color": COLOR.impact } });
 STYLE.push({ selector: "node.selected", style: { "border-color": COLOR.selected, "border-width": 4 } });
+// a file just opened from another screen or a list: a glow for a moment, so the eye finds it
+export const LOCATED = {
+  selector: "node.located",
+  style: { "underlay-color": COLOR.selected, "underlay-opacity": 0.5, "underlay-padding": 18, "underlay-shape": "ellipse" },
+} as const;
+STYLE.push(LOCATED as unknown as (typeof STYLE)[number]);
 STYLE.push({ selector: "node.impacted", style: { "border-color": COLOR.impact, "border-width": 3 } });

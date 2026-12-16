@@ -42,27 +42,34 @@ More screens in [docs/demo](docs/demo).
 
 ## Status
 
-Done and merged into `main` (features 001–006, graph schema v3):
+Merged into `main` (graph schema v10):
 
 | # | Feature | What it gives |
 |---|---|---|
-| 001 | Python graph CLI | `graphora analyze <dir>`: file nodes, import edges with provenance, coverage report, deterministic JSON |
-| 002 | Repository ingest | Analyze a public GitHub URL (pinned to a commit) or a ZIP; safe extraction, size and time limits |
-| 003 | TS/JS analysis | ESM, CommonJS, dynamic imports, `tsconfig` paths, monorepo workspaces, re-exports |
-| 004 | Graph queries | dependencies, dependents, impact, neighbors, cycles, key files (`graphora query`) |
-| 005 | Storage and HTTP API | PostgreSQL store per (repository, snapshot), read-only API (`graphora serve`) |
-| 006 | MCP server | Read-only graph tools for coding agents over stdio (`graphora mcp`), from a graph file or the store |
+| 001–003 | Graph CLI, ingest, TS/JS | `graphora analyze` for a folder, a public GitHub URL pinned to a commit, or a ZIP; Python and TS/JS imports with provenance; safe extraction and limits |
+| 004–006 | Queries, store, MCP | dependencies, dependents, impact, neighbors, cycles, key files; PostgreSQL store and read-only HTTP API; MCP server over stdio |
+| 007–009 | C# | `using` → namespace → files, type references, `.csproj` / `.sln` read as data, project-level questions |
+| 010 | Pipeline | Analysis jobs over HTTP with progress |
+| 011–013 | Verifier and agents | Deterministic claim verifier; Explorer, Analyst and a code Reviewer; `graphora ask` and `POST /api/v1/ask` with a streamed trace |
+| 014 | Hotspots | Git history read as data; commits × transitive dependents, authors |
+| 015 | Frontend ↔ backend bridge | Heuristic links between HTTP calls and routes |
+| 017–021 | Resolution | Python barrels and per-project source roots, HTTP questions, tsconfig references |
+| 019, 022 | Web UI, components | React + Cytoscape.js UI on the HTTP API; components of a snapshot |
 
-In progress (PR #22, issue #19, graph schema v6):
+On this branch, not yet in `main`:
 
 | # | Feature | What it gives |
 |---|---|---|
-| 007 | C# analysis, slice 1 | `using` → namespace → declaring files, `.csproj` project and package references read as data, `dotnet`/`nuget` externals, `bin`/`obj` skipped next to a `.csproj` |
-| 008 | C# analysis, slice 2 | Type references give exact file → file edges; `global using`, implicit usings, `<Using>` items and `Directory.Build.props`; unresolved type names counted per file |
-| 009 | C# analysis, slice 3 | `.sln`/`.slnx` solutions in the graph; project-level `dependencies`, `dependents`, `impact`, `cycles` (`--level project`) and a `projects` summary, in the CLI and MCP |
+| 023 | Module components (PR #51, in `demo-all`) | Components follow the project's folders |
+| 024 | Change impact | One question for a set of changed files (a pull request): affected files with their chain of imports, and the tests to run — CLI, HTTP, MCP and a UI screen |
+| — | UI | Guide and glossary, evidence per agent claim, explained hotspots and cycles |
+| — | Benchmark | `bench/mcp-vs-grep`: the same model with grep tools and with Graphora MCP |
 
-Next on the roadmap: end-to-end pipeline, claim verifier and agents, `/ask` with
-streaming, hotspots, web UI, frontend ↔ backend bridge, benchmark.
+Open: PR #53 semantic search (GraphRAG). Planned: Security screen (attack surface, vulnerable-package
+reachability), architecture diff between two snapshots, more languages.
+
+Fully analyzed languages: **Python, TypeScript/JavaScript, C#**. Other languages are detected and listed in the
+coverage report, never guessed.
 
 ## Architecture
 
@@ -87,22 +94,21 @@ flowchart LR
     queries --> cli["graphora query"]
     store --> api["api/<br/>read-only HTTP"]
 
-    subgraph next["Planned"]
-        mcp["mcp/ server"]
-        agents["agents/ Explorer, Analyst, Reviewer"]
-        verify["verify/ deterministic claim check"]
-        ui["frontend/ React + Cytoscape.js"]
-    end
+    mcp["mcp/ server<br/>stdio, read-only"]
+    agents["agents/<br/>Explorer, Analyst"]
+    verify["verify/<br/>Reviewer: claim check by code"]
+    ui["frontend/<br/>React + Cytoscape.js"]
 
-    queries -.-> mcp
-    queries -.-> agents
-    agents -.-> verify
-    api -.-> ui
+    queries --> mcp
+    queries --> agents
+    agents --> verify
+    verify --> api
+    api --> ui
 ```
 
-All graph questions are answered by code in `backend/src/graphora/graph/`; the CLI, API and (later) MCP
-server and agents only call it. The LLM will only phrase claims that the verifier has checked against the
-graph.
+All graph questions are answered by code in `backend/src/graphora/graph/`; the CLI, API, MCP server and agents
+only call it. The LLM only phrases claims; the verifier, plain code, checks each one against the graph, and a
+claim it cannot prove is shown as a hypothesis.
 
 ### Modules
 
@@ -256,7 +262,14 @@ uv run graphora query graph.json projects                                  # C#:
 uv run graphora query graph.json dependencies src/Web/Web.csproj --level project
 ```
 
-Questions: `dependencies`, `dependents`, `impact`, `neighbors`, `cycles`, `key-files`.
+Questions: `dependencies`, `dependents`, `impact`, `change-impact`, `neighbors`, `cycles`, `key-files`, `hotspots`,
+`components`, `definitions`, `projects`, `overview`.
+
+What a pull request can break, and the tests to run:
+
+```
+uv run graphora query graph.json change-impact $(git diff --name-only main...HEAD)
+```
 
 ### Store and HTTP API
 
@@ -379,7 +392,19 @@ make web-test                          # lint, typecheck, unit tests (Vitest)
 make e2e                               # Playwright: needs GRAPHORA_TEST_DATABASE_URL, stores fixtures on port 8765
 ```
 
-PR impact and Security are in the navigation but not available in this version.
+**Change impact** takes the changed paths of a pull request and shows the affected files with their chain of
+imports and the tests to run. **Guide & glossary** explains every term. Security is in the navigation as
+*planned* and computes nothing.
+
+## Agents and MCP
+
+```
+uv run graphora ask "What breaks if I change <path>?" --graph graph.json     # needs Ollama and a model
+uv run graphora mcp --graph graph.json                                       # MCP server for coding agents
+```
+
+Setup for Claude Code and Cursor, and the list of tools: [docs/mcp.md](docs/mcp.md). Benchmark of the same model
+with grep tools and with Graphora MCP: [bench/mcp-vs-grep](bench/mcp-vs-grep).
 
 ## Authors
 

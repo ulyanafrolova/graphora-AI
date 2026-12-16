@@ -178,3 +178,265 @@ textarea {
   background: var(--cycle-bg);
   color: var(--cycle);
 }
+
+/* --- terms, guide and shared explainers ---------------------------------------------------------------- */
+.term {
+  position: relative;
+  text-decoration: underline dotted var(--muted);
+  text-underline-offset: 3px;
+  cursor: help;
+}
+.term:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+  border-radius: 3px;
+}
+.term-tip {
+  display: none;
+  position: absolute;
+  z-index: 30;
+  left: 0;
+  top: calc(100% + 6px);
+  width: max-content;
+  max-width: min(340px, 70vw);
+  padding: 8px 12px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--panel);
+  color: var(--text);
+  font-size: 13px;
+  font-weight: 400;
+  line-height: 1.45;
+  letter-spacing: 0;
+  text-transform: none;
+  white-space: normal;
+  text-align: left;
+  box-shadow: 0 6px 24px rgb(0 0 0 / 45%);
+}
+.term:hover > .term-tip,
+.term:focus > .term-tip {
+  display: block;
+}
+.small {
+  font-size: 13px;
+}
+.explain {
+  margin: 0 0 16px;
+  padding: 12px 16px;
+  border: 1px solid var(--border);
+  border-left: 3px solid var(--accent);
+  border-radius: var(--radius);
+  background: var(--panel);
+  color: var(--muted);
+}
+.explain strong {
+  color: var(--text);
+}
+.explain p {
+  margin: 0 0 6px;
+}
+.explain p:last-child {
+  margin: 0;
+}
+.guide-page,
+.not-available {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+  max-width: 980px;
+}
+.guide-page h1 {
+  margin: 0 0 6px;
+}
+.guide-steps {
+  margin: 12px 0 0;
+  padding: 0;
+  list-style: none;
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+  gap: 14px 28px;
+}
+.guide-steps p {
+  margin: 4px 0 0;
+}
+.guide-table {
+  width: 100%;
+  border-collapse: collapse;
+  margin-top: 8px;
+}
+.guide-table th {
+  color: var(--muted);
+  font-size: 12px;
+  text-align: left;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+}
+.guide-table td,
+.guide-table th {
+  padding: 10px 8px;
+  border-bottom: 1px solid var(--border);
+  vertical-align: top;
+}
+.guide-table .legend {
+  margin: 0;
+  padding: 0;
+}
+.glossary {
+  margin: 8px 0 0;
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
+  gap: 14px 28px;
+}
+.glossary dt {
+  font-weight: 600;
+}
+.glossary dd {
+  margin: 2px 0 0;
+  color: var(--muted);
+}
+ul.plain {
+  margin: 8px 0 0;
+  padding-left: 18px;
+}
+ul.plain li {
+  margin-bottom: 6px;
+}
+
+/* Explanations on demand: one short question, the text behind it */
+.more {
+  margin: 0 0 16px;
+}
+.more > summary {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 5px 12px 5px 6px;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  color: var(--muted);
+  font-size: 13px;
+  cursor: pointer;
+  list-style: none;
+  user-select: none;
+  transition:
+    color 0.15s,
+    border-color 0.15s,
+    background 0.15s;
+}
+.more > summary::-webkit-details-marker {
+  display: none;
+}
+.more > summary:hover,
+.more[open] > summary {
+  color: var(--text);
+  border-color: var(--accent);
+  background: var(--panel);
+}
+.more > summary:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+.more-icon {
+  display: inline-grid;
+  place-items: center;
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  background: var(--panel-raised);
+  color: var(--accent);
+  font-weight: 700;
+  font-size: 12px;
+}
+.more-body {
+  margin-top: 10px;
+  padding: 12px 16px;
+  border: 1px solid var(--border);
+  border-left: 3px solid var(--accent);
+  border-radius: var(--radius);
+  background: var(--panel);
+  color: var(--muted);
+  max-width: 900px;
+}
+.more-body strong {
+  color: var(--text);
+}
+.more-body p {
+  margin: 0 0 6px;
+}
+.more-body p:last-child,
+.more-body ol {
+  margin-bottom: 0;
+}
+.formula {
+  margin: 0 0 10px;
+  font-size: 15px;
+}
+
+/* Controls answer the pointer: a small lift, never a jump of the layout */
+button,
+a.button,
+.tile,
+.panel a {
+  transition:
+    transform 0.12s ease,
+    background 0.15s,
+    border-color 0.15s,
+    box-shadow 0.15s,
+    filter 0.15s;
+}
+button:not(:disabled):not(.link):not(.tile):not([role="tab"]):not([role="menuitem"]):hover {
+  border-color: var(--accent);
+  transform: translateY(-1px) scale(1.03);
+  box-shadow: 0 4px 14px rgb(0 0 0 / 35%);
+}
+button:not(:disabled):not(.link):active {
+  transform: scale(0.98);
+}
+button:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+button:focus-visible,
+a:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+.tile:hover {
+  transform: scale(1.06);
+  z-index: 2;
+  filter: brightness(1.2);
+  box-shadow: 0 6px 18px rgb(0 0 0 / 55%);
+}
+button.link:hover {
+  text-decoration: underline;
+}
+@media (prefers-reduced-motion: reduce) {
+  button,
+  .tile {
+    transition: none;
+  }
+  button:not(:disabled):hover,
+  .tile:hover {
+    transform: none;
+  }
+}
+[role="tab"]:not(:disabled):not([aria-selected="true"]):hover {
+  background: var(--panel-raised);
+  color: var(--text);
+}
+.sidebar .item {
+  transition:
+    transform 0.12s ease,
+    background 0.15s,
+    color 0.15s;
+}
+.sidebar .item:hover {
+  transform: translateX(3px);
+}
+.rows li,
+tbody tr {
+  transition: background 0.15s;
+}
+tbody tr:hover {
+  background: var(--panel-raised);
+}

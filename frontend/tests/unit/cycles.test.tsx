@@ -69,5 +69,5 @@ test("cut card", async () => {
 
 test("empty list", () => {
   render(<CycleList groups={[]} selected={null} onSelect={vi.fn()} />);
-  expect(screen.getByText("No cycles in this snapshot.")).toBeInTheDocument();
+  expect(screen.queryByRole("list")).toBeNull();
 });

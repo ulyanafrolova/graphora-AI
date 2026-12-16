@@ -17,6 +17,7 @@ GRAPH_TOOLS = [
     "dependencies",
     "dependents",
     "impact",
+    "change_impact",  # 024
     "neighbors",
     "cycles",
     "projects",
@@ -190,3 +191,14 @@ def test_project_level_answer_equals_the_query_layer():
     assert canonical(result.structured_content) == dumps(dependents(ix, "b/B.csproj", level="project", limit=50))
     error = call(srv, "dependents", target="b/B.csproj", level="project", symbol="X")
     assert error.is_error and "project level" in text(error)
+
+
+def test_change_impact_tool_answers_like_the_query():
+    from graphora.graph.queries import change_impact
+
+    srv, ix = server(edge("b.py", "a.py"), edge("c.py", "b.py"), edge("y.py", "x.py"))
+    result = call(srv, "change_impact", targets=["a.py", "x.py", "README.md"])
+    expected = change_impact(ix, ["a.py", "x.py", "README.md"], limit=50)
+    assert canonical(result.structured_content) == dumps(expected)
+    assert text(result) == render_text(expected)
+    assert call(srv, "change_impact", targets=[]).is_error

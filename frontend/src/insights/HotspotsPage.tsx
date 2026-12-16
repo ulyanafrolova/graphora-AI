@@ -5,7 +5,9 @@ import "./insights.css";
 import { useFiles, useHotspots } from "@/api/queries";
 import { ErrorState } from "@/shell/ErrorState";
 import { Loading } from "@/shell/Loading";
-import { snapshotOf, type RouteState } from "@/state/route";
+import { More } from "@/shell/More";
+import { Term } from "@/shell/Term";
+import { fileOnGraph, snapshotOf, type RouteState } from "@/state/route";
 import { useGo } from "@/state/useRoute";
 
 export function HotspotsPage({ route }: { route: RouteState }) {
@@ -17,26 +19,43 @@ export function HotspotsPage({ route }: { route: RouteState }) {
   if (!hotspots.data) return <Loading what="hotspots" />;
   const lines = new Map((files.data?.files ?? []).map((f) => [f.path, f.line_count]));
   const history = hotspots.data.history;
-  const open = (node: string) => go({ ...route, screen: "graph", node });
+  const open = (node: string) => go(fileOnGraph(route, node));
   const available = history !== undefined && history.status !== "not_available";
   return (
     <div className="insight-page">
       <header className="insight-head">
         <div>
           <h1>Hotspots</h1>
-          <p className="muted">
-            Risk = commits in the 12 months before the snapshot × files that depend on it (transitively)
-          </p>
+          <p className="muted">Files that change often and that many files depend on.</p>
         </div>
         <span className="legend-ramp">
           low <i /> high
         </span>
       </header>
-      {history && <p className={available ? "muted" : "issue"}>{historyLine(history)}</p>}
+      <p className="formula" data-testid="hotspot-formula">
+        <strong>Score</strong> = commits × files that depend on it
+      </p>
+      <More label="How is the score computed?">
+        <p>
+          Commits are counted in the git history of the 12
+          months before the snapshot (merges are not counted); dependents come from the graph, directly or through other
+          files. Both numbers are computed, not estimated by a model.
+        </p>
+        <p>
+          <Term k="authors">Authors</Term> is how many people made those commits: 1 means one person knows the file.
+        </p>
+      </More>
+      {history && (
+        <p className={available ? "muted" : "issue"}>
+          {available ? "History read: " : "Hotspots need the git history, which is not available for this snapshot: "}
+          {historyLine(history)}
+          {!available && " Analyze a GitHub repository or a local git folder to get hotspots; a ZIP has no history."}
+        </p>
+      )}
       {available && (
         <div className="hotspots-grid">
           <section className="panel">
-            <div className="label">Risk map · size = lines of code</div>
+            <div className="label">Risk map · size = lines of code · colour = score</div>
             {(hotspots.data.items ?? []).length ? (
               <Treemap items={hotspots.data.items ?? []} lines={lines} onOpen={open} />
             ) : (

@@ -76,17 +76,18 @@ test("sidebar sections, items and active item", () => {
     "Project",
     "Import",
     "Dependency graph",
-    "Code & provenance",
+    "Code & evidence",
     "AI agents",
     "Ask agents",
     "Agent trace",
     "Insights",
     "Cycles",
     "Hotspots",
-    "PR impact",
+    "Change impact",
     "Security",
     "Integrations",
     "MCP for agents",
+    "Guide & glossary",
   ]) {
     expect(text).toContain(label);
   }

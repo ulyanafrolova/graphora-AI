@@ -198,3 +198,15 @@ def test_components(graph):
 def test_components_usage(graph, args):
     code, _, err = run_query(graph, "components", *args)
     assert code == 2 and err
+
+
+def test_change_impact_takes_several_paths(graph):
+    code, out, err = run_query(graph, "change-impact", "pkg/b.py", "README.md", "--format", "json", "--max-depth", "2")
+    assert (code, err) == (0, "")
+    expected = queries.change_impact(queries.index(loads(analyzed_graph("py-flat"))), ["pkg/b.py", "README.md"], max_depth=2)
+    assert out == dumps(expected)
+
+
+def test_change_impact_usage(graph):
+    assert run_query(graph, "change-impact")[0] == 2
+    assert run_query(graph, "impact", "pkg/b.py", "pkg/a.py")[0] == 2

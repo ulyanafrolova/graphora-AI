@@ -9,7 +9,7 @@ test("graph, impact and code on py-cycles", async ({ page, request }) => {
   const components = (await (
     await request.get(`/api/v1/components?repository=py-cycles&snapshot=${encodeURIComponent(snap)}`)
   ).json()) as {
-    components: { id: string }[];
+    components: { id: string; files: string[] }[];
   };
   await expect(page.getByTestId("graph")).toHaveAttribute("data-nodes", String(components.components.length));
 
@@ -24,7 +24,13 @@ test("graph, impact and code on py-cycles", async ({ page, request }) => {
   ).json()) as {
     items: { node: string }[];
   };
-  await expect.poll(() => nodesWith(page, "impacted")).toEqual(impact.items.map((i) => i.node).sort());
+  // files of the open component light up themselves, the others through their collapsed component
+  const shownAs = (node: string) => {
+    const owner = components.components.find((c) => c.files.includes(node))?.id ?? node;
+    return owner === "component:1" ? node : owner;
+  };
+  const expected = [...new Set(impact.items.map((i) => shownAs(i.node)))].sort();
+  await expect.poll(() => nodesWith(page, "impacted")).toEqual(expected);
 
   await page.getByRole("button", { name: "Open code" }).click();
   await page.getByTestId("line-1").click();

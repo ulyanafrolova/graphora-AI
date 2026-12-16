@@ -32,6 +32,7 @@ const TRAVERSAL = [
 export default tseslint.config(
   { ignores: ["dist", "node_modules", "playwright-report", "test-results", "src/api/graph.gen.ts"] },
   js.configs.recommended,
+  { files: ["scripts/**/*.mjs"], languageOptions: { globals: globals.node } },
   ...tseslint.configs.strict,
   {
     files: ["**/*.{ts,tsx}"],

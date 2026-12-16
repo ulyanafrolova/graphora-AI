@@ -2,11 +2,13 @@
 
 from __future__ import annotations
 
+import json
 from collections.abc import Callable
 from dataclasses import dataclass
 from typing import Any
 
 from fastapi import APIRouter, Request
+from fastapi.concurrency import run_in_threadpool
 from fastapi.responses import Response
 
 from graphora.api.errors import bad_request, not_found
@@ -119,8 +121,56 @@ def _endpoint(store: Store, row: Question) -> Callable[[Request], Response]:
     return answer
 
 
+MAX_BODY = 256 * 1024
+
+
+def _change_impact(store: Store) -> Callable[[Request], Any]:
+    """POST, because a pull request may change more paths than an address can hold (specs/024-change-impact)."""
+
+    async def answer(request: Request) -> Response:
+        _params(request, ())
+        raw = bytearray()
+        async for chunk in request.stream():
+            raw += chunk
+            if len(raw) > MAX_BODY:
+                raise bad_request(f"the body is larger than {MAX_BODY} bytes")
+        try:
+            body = json.loads(bytes(raw))
+        except (ValueError, UnicodeDecodeError, RecursionError):
+            raise bad_request("the body must be a JSON object") from None
+        if not isinstance(body, dict):
+            raise bad_request("the body must be a JSON object")
+        unknown = sorted(set(body) - {"repository", "snapshot", "targets", "max_depth", "include_type_only", "limit"})
+        if unknown:
+            raise bad_request(f"unknown field: {unknown[0]}")
+        repository, snapshot, targets = body.get("repository"), body.get("snapshot"), body.get("targets")
+        if not isinstance(repository, str) or not repository or not isinstance(snapshot, str) or not snapshot:
+            raise bad_request("repository and snapshot must be non-empty strings")
+        if not isinstance(targets, list) or not all(isinstance(t, str) for t in targets):
+            raise bad_request("targets must be a list of paths")
+        max_depth, limit, type_only = body.get("max_depth"), body.get("limit", DEFAULT_LIMIT), body.get("include_type_only", True)
+        if max_depth is not None and (isinstance(max_depth, bool) or not isinstance(max_depth, int)):
+            raise bad_request("max_depth must be an integer")
+        if isinstance(limit, bool) or not isinstance(limit, int) or not 0 <= limit <= MAX_LIMIT:
+            raise bad_request(f"limit must be between 0 and {MAX_LIMIT}")
+        if not isinstance(type_only, bool):
+            raise bad_request("include_type_only must be true or false")
+
+        def work() -> bytes:
+            ix = stored_index(store, repository, snapshot)
+            return dumps(queries.change_impact(ix, targets, max_depth=max_depth, include_type_only=type_only, limit=limit))
+
+        try:
+            return Response(await run_in_threadpool(work), media_type="application/json")
+        except ValueError as exc:
+            raise bad_request(str(exc)) from None
+
+    return answer
+
+
 def router(store: Store) -> APIRouter:
     api = APIRouter(prefix="/api/v1")
+    api.add_api_route("/change_impact", _change_impact(store), methods=["POST"], name="change_impact")
     for row in sorted(QUESTIONS, key=lambda q: q.name):
         api.add_api_route(
             f"/{row.name}", _endpoint(store, row), methods=["GET"], name=row.name, openapi_extra={"parameters": _openapi(row)}

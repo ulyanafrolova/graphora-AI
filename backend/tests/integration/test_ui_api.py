@@ -23,6 +23,7 @@ STORE_TOOLS = sorted(
         "dependencies",
         "dependents",
         "impact",
+        "change_impact",
         "neighbors",
         "cycles",
         "projects",

@@ -244,7 +244,7 @@ def test_only_read_endpoints(client):
         "/api/v1/graph": ["get"],
         "/api/v1/hotspots": ["get"],  # 014
         "/api/v1/file": ["get"],
-    } | {p: ["get"] for p in QUESTION_PATHS}
+    } | {p: ["get"] for p in QUESTION_PATHS} | {"/api/v1/change_impact": ["post"]}  # 024: a question with a body; it reads only
     _error(client.get("/api/v1/import"), 404, "not_found")
 
 

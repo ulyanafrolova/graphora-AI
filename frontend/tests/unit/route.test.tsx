@@ -1,6 +1,6 @@
-import { expect, test } from "vitest";
+import { describe, expect, test } from "vitest";
 
-import { DEFAULT, parseRoute, switchSnapshot, toPath, type RouteState } from "@/state/route";
+import { DEFAULT, fileOnGraph, parseRoute, showSelected, switchSnapshot, toPath, type RouteState } from "@/state/route";
 
 const full: RouteState = {
   ...DEFAULT,
@@ -73,4 +73,34 @@ test("switching snapshot keeps a node that exists and clears the rest", () => {
   const cleared = switchSnapshot(full, "github.com/o/r", "content:def", () => false);
   expect(cleared.note).toBe("selection cleared: not in this snapshot");
   expect(cleared.state.node).toBeNull();
+});
+
+describe("a file opened on the graph", () => {
+  const COMPONENTS = [
+    { id: "component:api", files: ["file:api/a.py", "file:api/b.py"] },
+    { id: "component:core", files: ["file:core/c.py"] },
+  ];
+  const at = { repository: "shop", snapshot: "abc" };
+
+  test("the link opens the component level with the file selected", () => {
+    expect(toPath(fileOnGraph(at, "file:api/a.py"))).toBe("/r/shop/abc/graph?level=component&node=file%3Aapi%2Fa.py");
+  });
+
+  test("the component that holds the file is opened", () => {
+    expect(showSelected(fileOnGraph(at, "file:core/c.py"), COMPONENTS).component).toBe("component:core");
+    // also when another component is open: a file picked from a list is never left undrawn
+    const open = { ...fileOnGraph(at, "file:core/c.py"), component: "component:api" };
+    expect(showSelected(open, COMPONENTS).component).toBe("component:core");
+  });
+
+  test("a file no component lists is shown on the file level", () => {
+    expect(showSelected(fileOnGraph(at, "file:lost.py"), COMPONENTS)).toMatchObject({ level: "file", component: null });
+  });
+
+  test("other routes are left as they are", () => {
+    const system = { ...fileOnGraph(at, "file:api/a.py"), level: "system" as const };
+    expect(showSelected(system, COMPONENTS)).toBe(system);
+    const component = { ...fileOnGraph(at, "file:api/a.py"), node: "component:api", component: "component:api" };
+    expect(showSelected(component, COMPONENTS)).toBe(component);
+  });
 });

@@ -271,3 +271,43 @@ def test_concurrent(client, put):
     with ThreadPoolExecutor(8) as pool:
         answers = list(pool.map(lambda q: (q, get(client, q, "ts-app", snapshot, **ROUTES[q]).content), jobs))
     assert all(body == alone[q] for q, body in answers)
+
+
+# --- 024: change impact ---------------------------------------------------------------------------------------
+
+
+def post(client, **body):
+    return client.post("/api/v1/change_impact", json=body)
+
+
+def test_change_impact_equals_the_cli(client, put):
+    snapshot, graph = put("ts-app")
+    response = post(client, repository="ts-app", snapshot=snapshot, targets=["src/util.ts", "README.md"])
+    assert response.status_code == 200, response.text
+    assert response.content == cli(graph, "change-impact", "src/util.ts", "README.md", "--limit", "50")
+    assert response.json()["not_in_graph"] == [{"path": "README.md", "status": "not_in_snapshot"}]
+
+
+def test_change_impact_errors(client, put):
+    snapshot, _ = put("ts-app")
+    ok = {"repository": "ts-app", "snapshot": snapshot, "targets": ["src/util.ts"]}
+    assert "at least one changed path" in error(post(client, **ok | {"targets": []}), 400, "bad_request")
+    assert "targets must be a list" in error(post(client, **ok | {"targets": "src/util.ts"}), 400, "bad_request")
+    assert "limit must be between" in error(post(client, **ok | {"limit": 501}), 400, "bad_request")
+    assert "max_depth" in error(post(client, **ok | {"max_depth": 0}), 400, "bad_request")
+    assert "unknown field: extra" in error(post(client, **ok | {"extra": 1}), 400, "bad_request")
+    error(post(client, **ok | {"snapshot": "nope"}), 404, "not_found")
+    error(client.post("/api/v1/change_impact", content=b"[1]"), 400, "bad_request")
+    error(client.post("/api/v1/change_impact", content=b"{not json"), 400, "bad_request")
+    error(client.post("/api/v1/change_impact", content=b"[" * 200_000), 400, "bad_request")  # too deep to parse
+    error(post(client, **ok | {"limit": True}), 400, "bad_request")
+    error(post(client, **ok | {"max_depth": True}), 400, "bad_request")
+    error(post(client, **ok | {"include_type_only": "yes"}), 400, "bad_request")
+    error(post(client, **ok | {"targets": ["src/util.ts", 7]}), 400, "bad_request")
+    error(client.post("/api/v1/change_impact?limit=5", json=ok), 400, "bad_request")
+
+
+def test_change_impact_refuses_an_oversized_body(client, put):
+    snapshot, _ = put("ts-app")
+    body = {"repository": "ts-app", "snapshot": snapshot, "targets": ["x" * 300_000]}
+    assert post(client, **body).status_code in (400, 413)

@@ -78,3 +78,24 @@ a.button.primary {
   color: #fff;
   font-weight: 600;
 }
+
+.field-hint {
+  color: var(--heuristic);
+  font-size: 13px;
+}
+ol.how {
+  margin: 10px 0 0;
+  padding-left: 20px;
+  color: var(--muted);
+}
+ol.how li {
+  margin-bottom: 6px;
+}
+.warnings {
+  margin: 8px 0;
+}
+.import-right {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}

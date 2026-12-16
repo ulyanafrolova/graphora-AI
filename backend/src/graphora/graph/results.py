@@ -23,6 +23,7 @@ Question = Literal[
     "projects",
     "hotspots",
     "components",
+    "change_impact",
 ]
 
 
@@ -250,6 +251,9 @@ class Answer:
     history: History | None = None
     components: tuple[Component, ...] | None = None  # 019
     links: tuple[ComponentLink, ...] | None = None
+    changed: tuple[str, ...] | None = None  # 024: change_impact only
+    not_in_graph: tuple[tuple[str, str], ...] | None = None  # (path as given, why it has no node)
+    tests: tuple[str, ...] | None = None
 
     def to_dict(self) -> dict[str, Any]:
         out: dict[str, Any] = {
@@ -266,6 +270,12 @@ class Answer:
                 out[name] = [x.to_dict() for x in value]
         if self.unresolved is not None:
             out["unresolved"] = [_edge_dict(e) for e in self.unresolved]
+        if self.changed is not None:
+            out["changed"] = list(self.changed)
+        if self.not_in_graph is not None:
+            out["not_in_graph"] = [{"path": path, "status": status} for path, status in self.not_in_graph]
+        if self.tests is not None:
+            out["tests"] = list(self.tests)
         if self.cut is not None:
             out["cut"] = self.cut
         if self.completeness is not None:
@@ -339,6 +349,14 @@ def _item_lines(answer: Answer) -> list[str]:
     for e in answer.unresolved or ():
         reference = e.target.split(":", 2)[2]
         lines.append(f"line {e.line}: {reference} (unresolved: {e.reason})")
+    return lines
+
+
+def _change_impact_lines(answer: Answer) -> list[str]:
+    lines = [f"changed: {_name(node)}" for node in answer.changed or ()]
+    lines += [f"not in the graph: {path} ({status})" for path, status in answer.not_in_graph or ()]
+    lines += _item_lines(answer)
+    lines += [f"test to run: {_name(node)}" for node in answer.tests or ()]
     return lines
 
 
@@ -452,6 +470,7 @@ _RENDERERS: dict[str, Callable[[Answer], list[str]]] = {
     "definitions": _definition_lines,
     "hotspots": _hotspot_lines,
     "components": _component_lines,
+    "change_impact": _change_impact_lines,
 }
 
 

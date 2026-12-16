@@ -38,10 +38,16 @@ test("a 5,000-file snapshot stays responsive", async ({ page, request }) => {
   await graphReady(page);
   expect(await timeExpand(page)).toBeLessThan(BUDGET);
   await expect(page).toHaveURL(/level=component/);
-  expect(Number(await page.getByTestId("graph").getAttribute("data-nodes"))).toBeGreaterThan(1000);
+  expect(Number(await page.getByTestId("graph").getAttribute("data-nodes"))).toBeGreaterThan(20);
 
   const fetched = page.waitForResponse((r) => r.url().includes("/api/v1/impact"));
-  await page.goto(at("large", snap, "graph", "level=component&component=component%3A1&node=file%3Apkg18%2Fm1894.py"));
+  const answer = (await (
+    await request.get(`/api/v1/components?repository=large&snapshot=${encodeURIComponent(snap)}`)
+  ).json()) as { components: { id: string; files: string[] }[] };
+  const file = answer.components[0]?.files[0] ?? "";
+  await page.goto(
+    at("large", snap, "graph", `level=component&component=component%3A1&node=${encodeURIComponent(file)}`),
+  );
   await graphReady(page);
   await fetched;
   const t = Date.now();
@@ -73,4 +79,27 @@ test("the minimap pans the view", async ({ page, request }) => {
   if (box === null) throw new Error("no minimap");
   await page.mouse.click(box.x + 5, box.y + 5);
   expect(await pan()).not.toEqual(before);
+});
+
+test("dragging the minimap frame moves the view with it", async ({ page, request }) => {
+  const snap = await snapshotOf(request, "large");
+  await page.goto(at("large", snap, "graph", "level=component&component=component%3A1"));
+  await graphReady(page);
+  const pan = () =>
+    page
+      .getByTestId("graph")
+      .evaluate((e) => (e as unknown as { cy: { pan: () => { x: number; y: number } } }).cy.pan());
+  const box = await page.getByTestId("minimap").boundingBox();
+  if (box === null) throw new Error("no minimap");
+  const [x, y] = [box.x + box.width / 2, box.y + box.height / 2];
+  await page.mouse.move(x, y);
+  await page.mouse.down();
+  const grabbed = await pan();
+  await page.mouse.move(x + 30, y + 15, { steps: 5 });
+  const dragged = await pan();
+  expect(dragged.x).toBeLessThan(grabbed.x); // the frame goes right, so the graph moves left
+  expect(dragged.y).toBeLessThan(grabbed.y);
+  await page.mouse.up();
+  await page.mouse.move(x - 40, y - 20);
+  expect(await pan()).toEqual(dragged); // released: moving the mouse no longer pans
 });

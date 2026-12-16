@@ -216,8 +216,7 @@
             "file:loop/__init__.py",
             "file:loop/a.py",
             "file:loop/b.py",
-            "file:loop/c.py",
-            "file:user.py"
+            "file:loop/c.py"
           ],
           "has_cycle": true
         },
@@ -233,12 +232,22 @@
         {
           "name": ".",
           "files": [
-            "file:self_ref.py"
+            "file:self_ref.py",
+            "file:user.py"
           ],
           "has_cycle": true
         }
       ],
-      "links": [],
+      "links": [
+        {
+          "source": "component:3",
+          "target": "component:1",
+          "imports": 1,
+          "heuristic": 0,
+          "http": 0,
+          "in_cycle": false
+        }
+      ],
       "total": 3,
       "completeness": {
         "unresolved_imports": 1,

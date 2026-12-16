@@ -2,7 +2,7 @@ import type { Core, NodeSingular } from "cytoscape";
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 
 import { download, Minimap } from "./Minimap";
-import { createGraph, placeAndLayout, refit, WEBGL_FROM } from "./cy";
+import { createGraph, locate, placeAndLayout, refit, WEBGL_FROM } from "./cy";
 import { toElements } from "./elements";
 import { missingLinks } from "./names";
 import { COLOR } from "./style";
@@ -20,13 +20,15 @@ export interface GraphViewProps {
   hot?: Set<string>;
   onChange: (next: Partial<RouteState>) => void;
   search?: React.ReactNode;
+  /** Drawn over the top left corner of the canvas. */
+  back?: React.ReactNode;
 }
 
 /** The node, its neighbours and their links stand out; everything else fades. null clears the focus. */
 function focus(g: Core, node: NodeSingular | null): void {
   g.batch(() => {
     g.elements().removeClass("focus faded");
-    if (node === null || node.empty() || node.data("kind") === "cluster") return;
+    if (node === null || node.empty() || ["cluster", "box"].includes(node.data("kind") as string)) return;
     const hood = node.closedNeighborhood();
     hood.addClass("focus");
     g.elements().not(hood).addClass("faded");
@@ -41,7 +43,7 @@ const LEVEL_LABELS: [Level, string][] = [
   ["file", "File"],
 ];
 
-export function GraphView({ route, graph, components, impact, cycles, hot, onChange, search }: GraphViewProps) {
+export function GraphView({ route, graph, components, impact, cycles, hot, onChange, search, back }: GraphViewProps) {
   const box = useRef<HTMLDivElement>(null);
   const cy = useRef<Core | null>(null);
   const [instance, setInstance] = useState<Core | null>(null);
@@ -87,11 +89,10 @@ export function GraphView({ route, graph, components, impact, cycles, hot, onCha
   };
   // the selection keeps its neighbourhood in focus, except in impact mode, which paints its own
   const focused = route.impact ? null : route.node;
-  const handlers = useRef({ onChange, level, focused });
+  const handlers = useRef({ onChange, level, focused, node: route.node });
   useLayoutEffect(() => {
-    handlers.current = { onChange, level, focused };
+    handlers.current = { onChange, level, focused, node: route.node };
   });
-
   useEffect(() => {
     if (box.current === null) return;
     const g = createGraph(box.current, webgl);
@@ -117,6 +118,8 @@ export function GraphView({ route, graph, components, impact, cycles, hot, onCha
       const { onChange: change, level: current } = handlers.current;
       if (kind === "component") {
         change(current === "system" ? { node: id } : { level: "component", component: id, node: null });
+      } else if (kind === "box") {
+        return;
       } else if (kind === "cluster") {
         const component = event.target.data("component") as string | undefined;
         if (component !== undefined) change({ node: component });
@@ -193,6 +196,14 @@ export function GraphView({ route, graph, components, impact, cycles, hot, onCha
     focus(g, focused === null ? null : g.getElementById(focused));
   }, [elements, focused, ready]);
 
+  useEffect(() => {
+    const g = cy.current;
+    if (g === null || !ready || route.node === null) return;
+    // whatever is selected, on the canvas or from a list, is brought to the centre with its neighbours
+    locate(g, g.getElementById(route.node));
+    // the layout (structure) is part of it: a file is located again when its component opens
+  }, [route.node, ready, structure]);
+
   const shown = component === null ? 0 : component.files.length;
   return (
     <section className="graph-view" ref={view}>
@@ -244,11 +255,14 @@ export function GraphView({ route, graph, components, impact, cycles, hot, onCha
           data-edges={counts[1]}
           data-testid="graph"
         />
-        {level === "component" && missingLinks(component?.unresolved) !== null && (
-          <p className="graph-note" role="status">
-            {missingLinks(component?.unresolved)}
-          </p>
-        )}
+        <div className="canvas-top">
+          {back}
+          {level === "component" && missingLinks(component?.unresolved) !== null && (
+            <p className="graph-note" role="status">
+              {missingLinks(component?.unresolved)}
+            </p>
+          )}
+        </div>
         {/* over the canvas it would hide part of a small graph, which fits the view anyway */}
         {fitZoom < MINIMAP_BELOW && <Minimap cy={instance} ready={ready} />}
       </div>
