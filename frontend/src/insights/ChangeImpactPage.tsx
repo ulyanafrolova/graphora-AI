@@ -42,6 +42,15 @@ export function parsePaths(text: string): string[] {
   return [...new Set(paths)].sort();
 }
 
+/** Files of the graph a short or mistyped path may mean: the same ending first, then the same file name. */
+export function similarPaths(path: string, files: string[], limit = 5): string[] {
+  const asked = path.toLowerCase();
+  const name = asked.split("/").pop() ?? asked;
+  const ending = files.filter((f) => f.toLowerCase().endsWith(`/${asked}`));
+  const named = files.filter((f) => !ending.includes(f) && (f.toLowerCase().split("/").pop() ?? "").includes(name));
+  return [...ending.sort(), ...named.sort()].slice(0, limit);
+}
+
 function remembered(route: RouteState): string {
   try {
     return sessionStorage.getItem(`${KEY}:${route.repository}@${route.snapshot}`) ?? "";
@@ -84,7 +93,19 @@ function Chain({ item, route }: { item: Item; route: RouteState }) {
   );
 }
 
-export function ChangeImpactView({ answer, components, route }: { answer: Answer; components: Answer | undefined; route: RouteState }) {
+export function ChangeImpactView({
+  answer,
+  components,
+  route,
+  onReplace,
+}: {
+  answer: Answer;
+  components: Answer | undefined;
+  route: RouteState;
+  /** Puts a file of the graph in place of a path that has no node, and asks again. */
+  onReplace?: (from: string, to: string) => void;
+}) {
+  const files = (components?.components ?? []).flatMap((c) => c.files).map(nodeName);
   const items = answer.items ?? [];
   const rows = components ? impactByComponent(answer, components) : [];
   const max = Math.max(1, ...rows.map((r) => r.resolved + r.heuristic));
@@ -117,14 +138,27 @@ export function ChangeImpactView({ answer, components, route }: { answer: Answer
       {missing.length > 0 && (
         <section className="panel">
           <h2 className="label">Not in the graph · {missing.length}</h2>
-          <p className="muted">These paths have no node, so nothing is claimed about them.</p>
+          <p className="muted">A path is written in full from the repository root, like src/app/auth.py.</p>
           <ul className="rows" data-testid="not-in-graph">
-            {missing.map((m) => (
-              <li key={m.path}>
-                <span className="mono">{m.path}</span>
-                <span className="muted">{WHY[m.status] ?? m.status}</span>
-              </li>
-            ))}
+            {missing.map((m) => {
+              const similar = onReplace ? similarPaths(m.path, files) : [];
+              return (
+                <li key={m.path} className="missing">
+                  <span className="mono">{m.path}</span>
+                  <span className="muted">{WHY[m.status] ?? m.status}</span>
+                  {similar.length > 0 && (
+                    <span className="suggest" data-testid="suggestions">
+                      <span className="muted">Did you mean</span>
+                      {similar.map((to) => (
+                        <button key={to} type="button" className="mono" onClick={() => onReplace?.(m.path, to)}>
+                          {to}
+                        </button>
+                      ))}
+                    </span>
+                  )}
+                </li>
+              );
+            })}
           </ul>
         </section>
       )}
@@ -254,6 +288,13 @@ export function ChangeImpactPage({ route }: { route: RouteState }) {
     remember(route, value);
     setAsked(paths.length ? paths : null);
   };
+  const replace = (from: string, to: string) => {
+    const value = parsePaths(text)
+      .map((p) => (p === from ? to : p))
+      .join("\n");
+    setText(value);
+    run(value);
+  };
   const example = (hotspots.data?.items?.length ? hotspots.data.items : (keyFiles.data?.items ?? [])).slice(0, 2).map((i) => nodeName(i.node));
 
   return (
@@ -274,7 +315,7 @@ export function ChangeImpactPage({ route }: { route: RouteState }) {
         }}
       >
         <label htmlFor="changed-paths" className="label">
-          Changed files · one path per line
+          Changed files · full path from the repository root, one per line
         </label>
         <textarea
           id="changed-paths"
@@ -322,7 +363,7 @@ export function ChangeImpactPage({ route }: { route: RouteState }) {
       )}
       {answer.error && <ErrorState error={answer.error} onRetry={() => void answer.refetch()} />}
       {asked !== null && answer.isPending && <p className="muted">computing impact…</p>}
-      {answer.data && <ChangeImpactView answer={answer.data} components={components.data} route={route} />}
+      {answer.data && <ChangeImpactView answer={answer.data} components={components.data} route={route} onReplace={replace} />}
     </div>
   );
 }

@@ -3,7 +3,7 @@ import { MemoryRouter } from "react-router";
 import { expect, test } from "vitest";
 
 import type { Answer, Edge } from "@/api/types";
-import { ChangeImpactView, parsePaths } from "@/insights/ChangeImpactPage";
+import { ChangeImpactView, parsePaths, similarPaths } from "@/insights/ChangeImpactPage";
 import { DEFAULT, type RouteState } from "@/state/route";
 
 const ROUTE: RouteState = { ...DEFAULT, repository: "shop", snapshot: "abc", screen: "pr-impact" };
@@ -123,4 +123,11 @@ test("nothing affected is said plainly", () => {
   );
   expect(screen.getByText("Nothing in this snapshot depends on the changed files.")).toBeInTheDocument();
   expect(screen.getByText("no test file imports the changed files")).toBeInTheDocument();
+});
+
+test("a short path is matched to files of the graph by its ending, then by its file name", () => {
+  const files = ["src/b/helper.ts", "src/a/helper.ts", "src/a/helpers.test.ts", "src/a/other.ts"];
+  expect(similarPaths("helper.ts", files)).toEqual(["src/a/helper.ts", "src/b/helper.ts"]);
+  expect(similarPaths("a/helper.ts", files)).toEqual(["src/a/helper.ts", "src/b/helper.ts"]);
+  expect(similarPaths("missing.py", files)).toEqual([]);
 });

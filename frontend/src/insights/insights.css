@@ -220,3 +220,19 @@
 .risks.affected td.file {
   min-width: 240px;
 }
+
+.rows li.missing {
+  flex-wrap: wrap;
+}
+.suggest {
+  display: flex;
+  flex-wrap: wrap;
+  flex-basis: 100%;
+  align-items: center;
+  gap: 8px;
+  margin-top: 6px;
+}
+.suggest button {
+  padding: 4px 10px;
+  font-size: 12px;
+}
