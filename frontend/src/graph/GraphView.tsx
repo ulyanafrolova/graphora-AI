@@ -20,6 +20,8 @@ export interface GraphViewProps {
   hot?: Set<string>;
   onChange: (next: Partial<RouteState>) => void;
   search?: React.ReactNode;
+  /** Drawn over the top left corner of the canvas. */
+  back?: React.ReactNode;
 }
 
 /** The node, its neighbours and their links stand out; everything else fades. null clears the focus. */
@@ -41,7 +43,7 @@ const LEVEL_LABELS: [Level, string][] = [
   ["file", "File"],
 ];
 
-export function GraphView({ route, graph, components, impact, cycles, hot, onChange, search }: GraphViewProps) {
+export function GraphView({ route, graph, components, impact, cycles, hot, onChange, search, back }: GraphViewProps) {
   const box = useRef<HTMLDivElement>(null);
   const cy = useRef<Core | null>(null);
   const [instance, setInstance] = useState<Core | null>(null);
@@ -253,11 +255,14 @@ export function GraphView({ route, graph, components, impact, cycles, hot, onCha
           data-edges={counts[1]}
           data-testid="graph"
         />
-        {level === "component" && missingLinks(component?.unresolved) !== null && (
-          <p className="graph-note" role="status">
-            {missingLinks(component?.unresolved)}
-          </p>
-        )}
+        <div className="canvas-top">
+          {back}
+          {level === "component" && missingLinks(component?.unresolved) !== null && (
+            <p className="graph-note" role="status">
+              {missingLinks(component?.unresolved)}
+            </p>
+          )}
+        </div>
         {/* over the canvas it would hide part of a small graph, which fits the view anyway */}
         {fitZoom < MINIMAP_BELOW && <Minimap cy={instance} ready={ready} />}
       </div>

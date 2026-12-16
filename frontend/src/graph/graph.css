@@ -263,9 +263,34 @@ button.link {
   border-radius: var(--radius);
 }
 
-.toolbar .back {
-  min-width: 36px;
-  padding: 6px 10px;
-  font-size: 16px;
-  line-height: 1;
+/* the back button and the note share the top left corner of the canvas */
+.canvas-top {
+  position: absolute;
+  top: 12px;
+  left: 12px;
+  right: 12px;
+  z-index: 2;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  pointer-events: none;
+}
+.canvas-top > * {
+  pointer-events: auto;
+}
+.canvas-top .graph-note {
+  position: static;
+  min-width: 0;
+  max-width: none;
+}
+.canvas-top .back {
+  flex: none;
+  padding: 8px 14px;
+  border-color: var(--border-strong);
+  background: var(--panel-raised);
+  font-weight: 600;
+  box-shadow: 0 2px 10px rgb(0 0 0 / 35%);
+}
+.canvas-top .back:disabled {
+  display: none;
 }

@@ -54,24 +54,23 @@ export function GraphPage({ route: asked }: { route: RouteState }) {
         cycles={cycles.data}
         hot={hot}
         onChange={(next) => go({ ...route, ...next })}
+        back={
+          <button
+            type="button"
+            className="back"
+            title="Back to the previous step"
+            disabled={first}
+            onClick={() => void navigate(-1)}
+          >
+            ← Back
+          </button>
+        }
         search={
-          <>
-            <button
-              type="button"
-              className="back"
-              aria-label="Back to the previous step"
-              title="Back to the previous step"
-              disabled={first}
-              onClick={() => void navigate(-1)}
-            >
-              ←
-            </button>
-            <Search
-              snapshot={snapshot}
-              graph={graph.data}
-              onPick={(node) => go({ ...route, node, level: route.level === "system" ? "file" : route.level })}
-            />
-          </>
+          <Search
+            snapshot={snapshot}
+            graph={graph.data}
+            onPick={(node) => go({ ...route, node, level: route.level === "system" ? "file" : route.level })}
+          />
         }
       />
       <SidePanel
