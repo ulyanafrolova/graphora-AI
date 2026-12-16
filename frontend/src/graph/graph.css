@@ -262,3 +262,10 @@ button.link {
   border: 1px solid var(--border);
   border-radius: var(--radius);
 }
+
+.toolbar .back {
+  min-width: 36px;
+  padding: 6px 10px;
+  font-size: 16px;
+  line-height: 1;
+}

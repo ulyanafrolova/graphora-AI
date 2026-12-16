@@ -1,4 +1,5 @@
 import { useMemo } from "react";
+import { useLocation, useNavigate } from "react-router";
 
 import { GraphView } from "./GraphView";
 import { Search } from "./Search";
@@ -13,6 +14,9 @@ import { useGo } from "@/state/useRoute";
 
 export function GraphPage({ route: asked }: { route: RouteState }) {
   const go = useGo();
+  const navigate = useNavigate();
+  // every step on the graph is an entry of the browser history; the first entry of this tab has no step before it
+  const first = useLocation().key === "default";
   const snapshot = snapshotOf(asked);
   const graph = useGraph(snapshot);
   const components = useComponents(snapshot);
@@ -51,11 +55,23 @@ export function GraphPage({ route: asked }: { route: RouteState }) {
         hot={hot}
         onChange={(next) => go({ ...route, ...next })}
         search={
-          <Search
-            snapshot={snapshot}
-            graph={graph.data}
-            onPick={(node) => go({ ...route, node, level: route.level === "system" ? "file" : route.level })}
-          />
+          <>
+            <button
+              type="button"
+              className="back"
+              aria-label="Back to the previous step"
+              title="Back to the previous step"
+              disabled={first}
+              onClick={() => void navigate(-1)}
+            >
+              ←
+            </button>
+            <Search
+              snapshot={snapshot}
+              graph={graph.data}
+              onPick={(node) => go({ ...route, node, level: route.level === "system" ? "file" : route.level })}
+            />
+          </>
         }
       />
       <SidePanel
