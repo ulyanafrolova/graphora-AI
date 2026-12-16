@@ -73,7 +73,25 @@ branch `claude/autonomous-ux-benchmark`; nothing was committed to `main`, nothin
 
 ## 8. Tests run and actual results
 
-TESTS
+All run on 2026-12-16 after the last code change, on the branch head.
+
+| Check | Command | Result |
+|---|---|---|
+| Backend, all tests incl. database and performance | `uv run pytest` with `GRAPHORA_TEST_DATABASE_URL` | **2843 passed, 2 skipped, 0 failed** (72 s) |
+| Benchmark scripts | `uv run pytest ../bench/mcp-vs-grep/tests` | 3 passed |
+| Backend lint | `uv run ruff check src tests ../bench` | clean |
+| Frontend lint and types | `npx eslint .`, `tsc -b` | clean |
+| Frontend unit tests | `npm test` (Vitest) | **137 passed** (21 files) |
+| Frontend build | `npm run build` | ok |
+| End to end | `npx playwright test` (Chromium, real server and database) | **24 passed** |
+| Ground truth against Graphora | `truth.py --check` | 78 files, 237 links, 0 differences |
+
+Not run: the live-model tests (`pytest -m llm`, skipped without `GRAPHORA_TEST_MODEL`) — these are the 2 skipped.
+An earlier full run showed 2 failures: one was a test listing the API's endpoints that did not know the new POST
+(test updated), the other failed only because my demo server was holding the work folder (passes once stopped).
+
+By hand: every screen opened in a browser on a 472-file snapshot, before and after; one live question to the
+agents with `qwen3:4b` (about 6 minutes, no verifiable statement — see section 3).
 
 ## 9. Review findings and fixes
 
@@ -118,7 +136,24 @@ trial per question, structural questions only, questions written by the tool's a
 
 ## 12. Commits
 
-COMMITS
+On top of the merge of `demo-all` (`54d9024`), oldest first:
+
+| Hash | Commit |
+|---|---|
+| `729134e` | graph: change_impact — what a set of changed files can break, in CLI, HTTP and MCP (024) |
+| `25ef434` | ui: Change impact screen, guide and glossary, evidence per claim, honest verdict counts, explained hotspots and cycles, analyzed list on import |
+| `053f020` | bench, docs: grep vs Graphora MCP benchmark with independent ground truth; MCP guide; README status in step with the code |
+| `c0a119c` | review fixes: change impact never claims beyond what was computed, diff prefixes, reviewer wording per claim kind; benchmark scoring and tool errors; defense Q&A and demo script |
+| `71ed7f6` | presentation: slides generated from benchmark data, speaker notes, screenshots; quality review |
+| `3eaa07e` | docs: worklog of the session |
+| `c6722a8` | tests: change impact in cycles and at the path limit, HTTP body validation, benchmark scoring |
+| `de1cf4e` | ui: glossary terms open on hover, keyboard focus and tap; review notes updated |
+| `9f71378` | readme: real screenshots of the application in place of concept mockups |
+| `ef032f9` | bench: results of the run, report; slides, defense answers and demo script with the measured numbers; endpoint list test |
+| `b58eb25` | ui: earlier answers and other link buttons align left |
+| `3ffa8ff` | bench: second trial of three questions kept apart, repeatability in the report; final report draft |
+
+Plus the commit that adds this list and the pull request link.
 
 ## 13. Branch and pull request
 
