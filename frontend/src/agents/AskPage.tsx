@@ -11,6 +11,7 @@ import { useInfo } from "@/api/queries";
 import { streamAsk } from "@/api/sse";
 import type { AskResult, TraceEvent } from "@/api/types";
 import { ErrorState } from "@/shell/ErrorState";
+import { More } from "@/shell/More";
 import { Term } from "@/shell/Term";
 import { fileOnGraph, snapshotOf, toPath, type RouteState } from "@/state/route";
 
@@ -67,12 +68,12 @@ function HowItWorks({ limits }: { limits: { tool_calls: number; revisions: numbe
           </li>
         ))}
       </ol>
-      <p className="muted">
+      <More label="What do verified, likely and hypothesis mean?">
         A claim that passes is shown as a <Term k="fact">verified fact</Term> with its <code>file:line</code>; one that
         rests on a heuristic link is <Term k="likely">likely</Term>; one that cannot be proven is sent back for more
         evidence and, if it still fails, shown as a <Term k="hypothesis">hypothesis</Term> with the reason.
         {limits && ` One answer may use up to ${limits.tool_calls} tool calls and ${limits.revisions} revisions.`}
-      </p>
+      </More>
     </section>
   );
 }
@@ -190,7 +191,6 @@ export function AskPage({ route }: { route: RouteState }) {
       <aside className="ask-side">
         <section className="panel">
           <div className="label">Files cited in the answer</div>
-          <p className="muted small">Open one on the graph.</p>
           <ul className="rows">
             {cited.map((p) => (
               <li key={p}>

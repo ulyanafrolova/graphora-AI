@@ -262,8 +262,7 @@ export function ChangeImpactPage({ route }: { route: RouteState }) {
         <div>
           <h1>Change impact</h1>
           <p className="muted">
-            What a set of changed files can break: every file that depends on them, with the chain of imports as
-            evidence, and the tests to run. Computed from the graph of this <Term k="snapshot">snapshot</Term>.
+            What a set of changed files can break, and the tests to run — for this <Term k="snapshot">snapshot</Term>.
           </p>
         </div>
       </header>
@@ -286,8 +285,7 @@ export function ChangeImpactPage({ route }: { route: RouteState }) {
           placeholder={"src/app/auth.py\nsrc/app/models/user.py"}
         />
         <p className="muted small">
-          Paste the output of <code>git diff --name-only main...HEAD</code> or <code>git status --short</code>. Paths are
-          relative to the repository root.
+          Paste the output of <code>git diff --name-only main...HEAD</code> or <code>git status --short</code>.
         </p>
         <div className="actions">
           <button type="submit" className="primary" disabled={parsePaths(text).length === 0}>

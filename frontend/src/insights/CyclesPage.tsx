@@ -8,6 +8,7 @@ import { useCycles, useLineTexts } from "@/api/queries";
 import { nodeName } from "@/graph/names";
 import { ErrorState } from "@/shell/ErrorState";
 import { Loading } from "@/shell/Loading";
+import { More } from "@/shell/More";
 import { Term } from "@/shell/Term";
 import { DEFAULT, fileOnGraph, snapshotOf, toPath, type RouteState } from "@/state/route";
 import { useAsk, useGo } from "@/state/useRoute";
@@ -35,16 +36,13 @@ export function CyclesPage({ route }: { route: RouteState }) {
       <header className="insight-head">
         <div>
           <h1>Cycles</h1>
-          <p className="muted">
-            Files that import each other in a loop, found with graph algorithms. Every link of a cycle is an import
-            line you can open.
-          </p>
+          <p className="muted">Files that import each other in a loop.</p>
         </div>
         <span className={cycles.data.total > 0 ? "pill cycle" : "pill resolved"}>
           {cycles.data.total} cycles · {modules} modules
         </span>
       </header>
-      <div className="explain">
+      <More label="Why do cycles matter, and what is “edge to remove”?">
         <p>
           <strong>Why it matters.</strong> Files in a <Term k="cycle">cycle</Term> cannot be understood, tested or
           moved one at a time, and in Python or JavaScript a cycle can fail when the modules load. A cycle marked{" "}
@@ -55,7 +53,7 @@ export function CyclesPage({ route }: { route: RouteState }) {
           groups of up to 20 files, a greedy choice for larger groups (the card says which). It is a suggestion
           computed from the graph, not a judgement about your design.
         </p>
-      </div>
+      </More>
       {groups.length === 0 && (
         <p className="explain" data-testid="no-cycles">
           <strong>No cycles in this snapshot.</strong> No group of analyzed files imports each other in a loop.

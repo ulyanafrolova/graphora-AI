@@ -27,10 +27,7 @@ export function TracePage({ route }: { route: RouteState }) {
       <div className="trace-page">
         <header>
           <h1>Agent trace</h1>
-          <p className="muted">
-            Every step behind an answer: the tools the agents called, the claims they made and the reviewer’s verdict
-            on each.
-          </p>
+          <p className="muted">Every step behind an answer: tool calls, claims and verdicts.</p>
         </header>
         <p className="explain">
           No answers yet for this snapshot. <Link to={toPath({ ...route, screen: "ask" })}>Ask the agents</Link> a

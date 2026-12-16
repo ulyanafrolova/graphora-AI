@@ -1,3 +1,4 @@
+
 import { useEffect, useState } from "react";
 import { Link, useSearchParams } from "react-router";
 
@@ -9,6 +10,7 @@ import { useGraph, useInfo, useRepositories } from "@/api/queries";
 import type { Job, Limits, Stage } from "@/api/types";
 import { ErrorState } from "@/shell/ErrorState";
 import { languageName, shortSnapshot } from "@/shell/Header";
+import { More } from "@/shell/More";
 import { thousands } from "@/shell/format";
 import { DEFAULT, rememberSnapshot, toPath } from "@/state/route";
 
@@ -182,10 +184,7 @@ export function ImportPage({ poll = 1000 }: { poll?: number }) {
     <div className="import-page">
       <header>
         <h1>Import repository</h1>
-        <p className="muted">
-          Public GitHub repository or ZIP archive. Analysis is pinned to a single commit: the same commit always gives
-          the same graph. No language model is used, and the code is never run.
-        </p>
+        <p className="muted">A public GitHub repository or a ZIP archive, pinned to one commit. The code is never run.</p>
       </header>
       <div className="import-grid">
         <div className="import-left">
@@ -322,14 +321,13 @@ export function ImportPage({ poll = 1000 }: { poll?: number }) {
           {job === null && !error && (
             <>
               <Analyzed />
-              <section className="panel">
-                <div className="label">What happens when you analyze</div>
+              <More label="What happens when you analyze?">
                 <ol className="how">
                   {HOW.map((h) => (
                     <li key={h}>{h}</li>
                   ))}
                 </ol>
-              </section>
+              </More>
             </>
           )}
         </div>

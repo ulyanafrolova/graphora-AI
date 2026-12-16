@@ -57,11 +57,11 @@
   align-items: flex-start;
 }
 .hotspots-grid > .panel {
-  flex: 2 1 600px;
+  flex: 3 1 520px;
   min-width: 0;
 }
 .hotspots-grid > .panel + .panel {
-  flex: 1 1 400px;
+  flex: 2 1 460px;
 }
 .treemap {
   position: relative;
@@ -114,7 +114,7 @@
   margin-top: 8px;
 }
 .risks col.num {
-  width: 84px;
+  width: 68px;
 }
 .risks td.file {
   overflow: hidden;
@@ -133,7 +133,7 @@
 }
 .risks td,
 .risks th {
-  padding: 9px 6px;
+  padding: 9px 4px;
   border-bottom: 1px solid var(--border);
 }
 .legend-ramp {

@@ -5,6 +5,7 @@ import "./insights.css";
 import { useFiles, useHotspots } from "@/api/queries";
 import { ErrorState } from "@/shell/ErrorState";
 import { Loading } from "@/shell/Loading";
+import { More } from "@/shell/More";
 import { Term } from "@/shell/Term";
 import { fileOnGraph, snapshotOf, type RouteState } from "@/state/route";
 import { useGo } from "@/state/useRoute";
@@ -25,25 +26,25 @@ export function HotspotsPage({ route }: { route: RouteState }) {
       <header className="insight-head">
         <div>
           <h1>Hotspots</h1>
-          <p className="muted">
-            Files that change often <em>and</em> that many files depend on: where a mistake is most likely and costs
-            most.
-          </p>
+          <p className="muted">Files that change often and that many files depend on.</p>
         </div>
         <span className="legend-ramp">
           low <i /> high
         </span>
       </header>
-      <div className="explain" data-testid="hotspot-formula">
+      <p className="formula" data-testid="hotspot-formula">
+        <strong>Score</strong> = commits × files that depend on it
+      </p>
+      <More label="How is the score computed?">
         <p>
-          <strong>Score = commits × files that depend on it.</strong> Commits are counted in the git history of the 12
+          Commits are counted in the git history of the 12
           months before the snapshot (merges are not counted); dependents come from the graph, directly or through other
           files. Both numbers are computed, not estimated by a model.
         </p>
         <p>
           <Term k="authors">Authors</Term> is how many people made those commits: 1 means one person knows the file.
         </p>
-      </div>
+      </More>
       {history && (
         <p className={available ? "muted" : "issue"}>
           {available ? "History read: " : "Hotspots need the git history, which is not available for this snapshot: "}
@@ -55,7 +56,6 @@ export function HotspotsPage({ route }: { route: RouteState }) {
         <div className="hotspots-grid">
           <section className="panel">
             <div className="label">Risk map · size = lines of code · colour = score</div>
-            <p className="muted small">Hover a tile for its numbers; click to open the file on the graph.</p>
             {(hotspots.data.items ?? []).length ? (
               <Treemap items={hotspots.data.items ?? []} lines={lines} onOpen={open} />
             ) : (
