@@ -157,7 +157,9 @@ Plus the commit that adds this list and the pull request link.
 
 ## 13. Branch and pull request
 
-BRANCH
+- Branch: `claude/autonomous-ux-benchmark` (worktree `../graphora-autonomous`), created from `origin/main`, with
+  `origin/demo-all` merged in. Pushed without force; `main` untouched.
+- Pull request: https://github.com/ulyanafrolova/graphora-AI/pull/54 (to `main`, **not merged** — for human review).
 
 ## 14. Status by item
 

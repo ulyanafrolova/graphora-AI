@@ -17,11 +17,12 @@ of parallel agents. Times are approximate.
 | 9 | Import: analyzed list, URL hint, result summary, reuse shown | P1 | done | 15 m | 15 m | `import/ImportPage.tsx` | `25ef434` | existing pass | cancel of a running job |
 | 10 | Graph panels: unresolved imports, affected files in impact mode | P2 | done | 10 m | 10 m | `graph/FilePanel.tsx`, `ImpactPanel.tsx`, `OverviewPanel.tsx` | `25ef434` | updated | file-level layout of large graphs |
 | 11 | Benchmark: independent truth, runner (real MCP over stdio), scoring | P1 | done | 45 m | 45 m | `bench/mcp-vs-grep/*` | `053f020`, `c0a119c` | truth vs. graph: 0 differences | unit tests for the scripts |
-| 12 | Benchmark run, 12 questions × 2 groups, `qwen3:4b` | P1 | see report | 60 m | see report | `bench/mcp-vs-grep/results/*` | see final report | — | more repositories, models, trials |
+| 12 | Benchmark run, 12 questions × 2 groups, `qwen3:4b`, plus a second trial of 3 questions | P1 | done | 60 m | 135 m (machine time) | `bench/mcp-vs-grep/results/*`, `BENCHMARK_REPORT.md` | `ef032f9` | 8/12 vs 4/12 exact | more repositories, models, trials |
 | 13 | Independent review (one agent, read-only) and fixes | P1 | done | 30 m | 20 m | `QUALITY_REVIEW.md`, fixes in UI, API, bench | `c0a119c` | UI 137 passed | see "tests still missing" |
 | 14 | README, CLAUDE.md, MCP guide | P1 | done | 20 m | 15 m | `README.md`, `CLAUDE.md`, `docs/mcp.md` | `053f020` | — | — |
 | 15 | Presentation: slides, notes, demo script, defense Q&A, screenshots | P1 | done | 45 m | 40 m | `presentation/*` | `c0a119c`, `71ed7f6` | slides rendered and checked | — |
-| 16 | Final verification, report, PR | P0 | see final report | 15 m | — | `FINAL_REPORT.md` | — | — | — |
+| 16 | Final verification, report, PR #54 | P0 | done | 15 m | 25 m | `FINAL_REPORT.md` | `595c0dc` | backend 2843 passed / 2 skipped; UI 137; e2e 24 | — |
+| 17 | Tests the review asked for; term tooltips for keyboard; real screenshots in README | P2 | done | 20 m | 20 m | tests, `Term.tsx`, `README.md` | `c6722a8`, `de1cf4e` | included above | — |
 
 ## Decisions taken without asking
 
