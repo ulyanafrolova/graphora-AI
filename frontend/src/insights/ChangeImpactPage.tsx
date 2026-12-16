@@ -93,19 +93,7 @@ function Chain({ item, route }: { item: Item; route: RouteState }) {
   );
 }
 
-export function ChangeImpactView({
-  answer,
-  components,
-  route,
-  onReplace,
-}: {
-  answer: Answer;
-  components: Answer | undefined;
-  route: RouteState;
-  /** Puts a file of the graph in place of a path that has no node, and asks again. */
-  onReplace?: (from: string, to: string) => void;
-}) {
-  const files = (components?.components ?? []).flatMap((c) => c.files).map(nodeName);
+export function ChangeImpactView({ answer, components, route }: { answer: Answer; components: Answer | undefined; route: RouteState }) {
   const items = answer.items ?? [];
   const rows = components ? impactByComponent(answer, components) : [];
   const max = Math.max(1, ...rows.map((r) => r.resolved + r.heuristic));
@@ -140,25 +128,12 @@ export function ChangeImpactView({
           <h2 className="label">Not in the graph · {missing.length}</h2>
           <p className="muted">A path is written in full from the repository root, like src/app/auth.py.</p>
           <ul className="rows" data-testid="not-in-graph">
-            {missing.map((m) => {
-              const similar = onReplace ? similarPaths(m.path, files) : [];
-              return (
-                <li key={m.path} className="missing">
-                  <span className="mono">{m.path}</span>
-                  <span className="muted">{WHY[m.status] ?? m.status}</span>
-                  {similar.length > 0 && (
-                    <span className="suggest" data-testid="suggestions">
-                      <span className="muted">Did you mean</span>
-                      {similar.map((to) => (
-                        <button key={to} type="button" className="mono" onClick={() => onReplace?.(m.path, to)}>
-                          {to}
-                        </button>
-                      ))}
-                    </span>
-                  )}
-                </li>
-              );
-            })}
+            {missing.map((m) => (
+              <li key={m.path}>
+                <span className="mono">{m.path}</span>
+                <span className="muted">{WHY[m.status] ?? m.status}</span>
+              </li>
+            ))}
           </ul>
         </section>
       )}
@@ -295,6 +270,10 @@ export function ChangeImpactPage({ route }: { route: RouteState }) {
     setText(value);
     run(value);
   };
+  const files = (components.data?.components ?? []).flatMap((c) => c.files).map(nodeName);
+  const suggestions = (answer.data?.not_in_graph ?? [])
+    .map((m) => ({ path: m.path, similar: similarPaths(m.path, files) }))
+    .filter((m) => m.similar.length > 0);
   const example = (hotspots.data?.items?.length ? hotspots.data.items : (keyFiles.data?.items ?? [])).slice(0, 2).map((i) => nodeName(i.node));
 
   return (
@@ -325,6 +304,18 @@ export function ChangeImpactPage({ route }: { route: RouteState }) {
           onChange={(e) => setText(e.target.value)}
           placeholder={"src/app/auth.py\nsrc/app/models/user.py"}
         />
+        {suggestions.map((m) => (
+          <div key={m.path} className="suggest" role="status" data-testid="suggestions">
+            <span>
+              <strong className="mono">{m.path}</strong> is not a full path. Did you mean:
+            </span>
+            {m.similar.map((to) => (
+              <button key={to} type="button" className="mono" onClick={() => replace(m.path, to)}>
+                {to}
+              </button>
+            ))}
+          </div>
+        ))}
         <p className="muted small">
           Paste the output of <code>git diff --name-only main...HEAD</code> or <code>git status --short</code>.
         </p>
@@ -363,7 +354,7 @@ export function ChangeImpactPage({ route }: { route: RouteState }) {
       )}
       {answer.error && <ErrorState error={answer.error} onRetry={() => void answer.refetch()} />}
       {asked !== null && answer.isPending && <p className="muted">computing impact…</p>}
-      {answer.data && <ChangeImpactView answer={answer.data} components={components.data} route={route} onReplace={replace} />}
+      {answer.data && <ChangeImpactView answer={answer.data} components={components.data} route={route} />}
     </div>
   );
 }

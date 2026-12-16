@@ -221,18 +221,22 @@
   min-width: 240px;
 }
 
-.rows li.missing {
-  flex-wrap: wrap;
-}
+/* right under the field: the files a short path may mean, one click puts the full path in */
 .suggest {
   display: flex;
   flex-wrap: wrap;
-  flex-basis: 100%;
   align-items: center;
-  gap: 8px;
-  margin-top: 6px;
+  gap: 10px;
+  margin-top: 10px;
+  padding: 12px 14px;
+  border: 1px solid var(--heuristic);
+  border-radius: var(--radius);
+  background: var(--heuristic-bg);
 }
 .suggest button {
-  padding: 4px 10px;
-  font-size: 12px;
+  padding: 8px 14px;
+  border-color: var(--accent);
+  background: var(--accent-strong);
+  color: #fff;
+  font-weight: 600;
 }
