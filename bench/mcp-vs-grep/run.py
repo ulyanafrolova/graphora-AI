@@ -176,6 +176,7 @@ async def main() -> int:
     parser = argparse.ArgumentParser()
     parser.add_argument("--model", default="ollama:qwen3:4b")
     parser.add_argument("--trials", type=int, default=1)
+    parser.add_argument("--first-trial", type=int, default=1, help="number of the first trial, to add repeats to an existing file")
     parser.add_argument("--only", default="")
     parser.add_argument("--groups", default="grep,graphora")
     parser.add_argument("--pause", type=float, default=5.0)
@@ -209,7 +210,7 @@ async def main() -> int:
 
         groups = {"grep": grep_tools(root), "graphora": (mcp_schemas, mcp_call)}
         with out.open("a", encoding="utf-8") as fh:
-            for trial in range(1, args.trials + 1):
+            for trial in range(args.first_trial, args.first_trial + args.trials):
                 for q in questions:
                     for group in args.groups.split(","):
                         schemas, call = groups[group]

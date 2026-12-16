@@ -177,7 +177,7 @@ SLIDES: list[tuple[str, str, str]] = [
     (
         "Benchmark: results",
         f"<p class='note'>{headline()}</p><div class='two'><div>{bars('f1', 'Mean F1')}{bars('seconds', 'Mean seconds per question', '{:.0f}', 'low')}{bars('tool_calls', 'Mean tool calls', '{:.1f}', 'low')}</div><div>{results_table()}</div></div>"
-        "<p class='small'>One repository (78 Python files), one small local model, 12 structural questions. Raw runs: bench/mcp-vs-grep/results.</p>",
+        "<p class='small'>One repository (78 Python files), one small local model, 12 structural questions, one trial each. On the two largest impact questions both groups ran out of time and scored 0. Raw runs: bench/mcp-vs-grep/results.</p>",
         "Read the numbers from the slide; they are generated from the raw results. State the limits yourself before anyone asks.",
     ),
     (

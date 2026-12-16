@@ -65,7 +65,15 @@ Same model, same options (temperature 0), same system prompt and answer format, 
 300 s, 4,000 characters per tool result), same commit. The only difference is the tool set. The ground truth is
 computed without Graphora (Python `ast`) and then compared with Graphora's graph: 237 links, 0 differences.
 Scoring is by code — precision, recall, F1 — with no judge model. Limits: one repository, one small local model,
-12 questions, mostly one trial.
+12 questions, one trial each, and all questions are structural — Graphora's own territory.
+
+**11a. And what did it show?**
+With Graphora MCP the model was exactly right on 8 of 12 questions, with grep tools on 4 of 12 (mean F1 0.74
+against 0.45). It named 0 files outside the expected answer with Graphora and 5 with grep — all five invented,
+e.g. `graphora/agents.py` for the package `graphora/agents/__init__.py`. It was faster (199 s against 334 s per
+question). Where it did not help: on the two largest impact questions both groups ran out of time and scored 0,
+and input tokens were about the same. It is a small observation, not a statistical proof
+(`docs/autonomous-session/BENCHMARK_REPORT.md`).
 
 **12. What are the limitations?**
 Static analysis only: dynamic imports, reflection and dependency injection are not seen (they are counted as

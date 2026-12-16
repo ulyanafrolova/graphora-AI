@@ -29,10 +29,14 @@ Open `http://127.0.0.1:8000`, choose the snapshot once, and ask the demo questio
 | 6 | 3:40 | Ask agents | Ask "What breaks if I change backend/src/graphora/verify/claims.py?" (or open the earlier answer). Open **Evidence** on a fact. | "Explorer and Analyst are the model. The Reviewer is plain code: it checks each claim against the graph. Verified facts carry file:line; what cannot be proven is a hypothesis with the reason." |
 | 7 | 4:40 | Agent trace | Show tool calls, verdicts, budget. | "Nothing is hidden: every tool call and every verdict." |
 | 8 | 5:10 | Hotspots / Cycles | Show the top risk and one cycle with its cut. | "Churn times dependents; and loops with the smallest set of imports to remove." |
-| 9 | 5:40 | MCP for agents | Show the snippet and the tool list. | "We do not compete with coding agents — we give them the map. In our benchmark the same model answered dependency questions better and faster with it." |
+| 9 | 5:40 | MCP for agents | Show the snippet and the tool list. | "We do not compete with coding agents — we give them the map. In our benchmark the same small model was exactly right on 8 of 12 structural questions with the graph and on 4 of 12 with grep, and invented no files." |
 
 ## Backup plan
 
+- **Rehearse step 6 with the model you will use.** Measured on 2026-12-16 with `qwen3:4b` on an M3 laptop: one
+  question took about 6 minutes and the answer was "Nothing about the question could be verified" — honest, but
+  not a demo. Install the documented default (`ollama pull qwen3:8b`), ask the question before the talk, and show
+  it from "Earlier answers"; do not wait for a live answer on stage.
 - **Model slow or Ollama down**: use the answer in "Earlier answers" and its trace (stored in the browser).
   Steps 1–5 and 8–9 need no model.
 - **Database down**: `uv run graphora query graph.json impact <path>` and `change-impact` in a terminal show the
