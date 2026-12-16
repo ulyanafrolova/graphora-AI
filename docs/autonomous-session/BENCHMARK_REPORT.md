@@ -90,7 +90,19 @@ By question (F1, seconds, tool calls):
 
 ## Repeatability
 
-REPEATS
+Three questions were run a second time (`results/repeats.jsonl`, kept apart so the tables above are trial 1 only).
+
+| question | kind | Graphora F1, trial 1 → 2 | Graphora s | grep F1, trial 1 → 2 | grep s |
+|---|---|---:|---:|---:|---:|
+| q02 | dependents | 1.0 → 1.0 | 105 → 65 | 0.0 → 0.0 | 328 → 308 |
+| q07 | impact | 0.889 → 0.889 | 207 → 210 | 0.125 → 0.0 | 375 → 369 |
+| q10 | definition | 1.0 → 1.0 | 40 → 36 | 0.0 → 0.0 | 306 → 333 |
+
+Graphora's three answers were identical in both trials. The grep runs changed: q07 gave two files in trial 1 and
+ran out of time in trial 2, and in an earlier two-question smoke test (not part of the results) grep answered q02
+exactly in 279 s — just under the limit. So with this model the grep group sits close to the 300-second limit, and
+some of its zeros are "too slow", not "wrong". Temperature 0 does not make runs identical; three repeated
+questions are too few to estimate variance.
 
 ## Limitations
 
