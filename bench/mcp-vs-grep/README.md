@@ -70,4 +70,4 @@ uv run python ../bench/mcp-vs-grep/score.py            # results/scores.json, re
 - `results/raw.jsonl` — every run: answer, tool calls with arguments, tokens, seconds.
 - `results/scores.json`, `results/summary.md` — per-run scores and the aggregated tables.
 
-Results and their limits are discussed in `docs/autonomous-session/BENCHMARK_REPORT.md`.
+The measured results are in `results/summary.md`.

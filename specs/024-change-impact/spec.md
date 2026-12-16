@@ -1,6 +1,6 @@
 # 024 — Change impact (PR impact, first slice)
 
-**Status**: implemented in the autonomous session of 2026-12-15 (see `docs/autonomous-session/`).
+**Status**: implemented in the autonomous session of 2026-12-15.
 Written after the fact as a short spec; no plan/tasks artifacts.
 
 ## Why

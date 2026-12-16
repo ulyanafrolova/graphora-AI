@@ -78,5 +78,5 @@ from files is marked as data, not instructions.
 
 Grep finds lines; a dependency question needs the lines *resolved* (which file does `from ..auth import x` mean?)
 and often followed through several files. In the benchmark of `bench/mcp-vs-grep` the same local model answered
-the same 12 questions with both tool sets; see `docs/autonomous-session/BENCHMARK_REPORT.md` for the measured
-difference and its limits.
+the same 12 questions with both tool sets; see `bench/mcp-vs-grep/results/summary.md` for the measured
+difference.
