@@ -58,6 +58,8 @@ button.link {
   background: none;
   padding: 0;
   color: var(--accent);
+  text-align: left;
+  overflow-wrap: anywhere;
 }
 
 .side-panel {
